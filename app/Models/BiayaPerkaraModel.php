@@ -2,122 +2,45 @@
 
 namespace App\Models;
 
-use CodeIgniter\Model;
-
-class BiayaPerkaraModel extends Model
+class BiayaPerkaraModel extends BaseDataTableModel
 {
-    public $db;
-    public $builder;
     protected $table         = 'biaya_perkara';
-    protected $primaryKey    = 'id';
-    protected $returnType    = 'array';
     protected $allowedFields = ['tahun'];
-    protected $useTimestamps = true;
-    protected $createdField  = 'created_at';
-    protected $updatedField  = 'updated_at';
+    protected array $dtSearchable   = ['tahun'];
+    protected array $dtOrderable    = [null, 'tahun', null];
+    protected array $dtDefaultOrder = ['tahun' => 'DESC', 'id' => 'DESC'];
 
-    public function __construct()
+    public function deleteWithDetails(int $id): bool
     {
-        parent::__construct();
-        $this->db = \Config\Database::connect();
+        $this->db->transStart();
+        $this->db->table('biaya_perkara_detail')->where('id_biaya_perkara', $id)->delete();
+        $this->delete($id);
+        $this->db->transComplete();
+
+        return $this->db->transStatus();
     }
 
-    public function get($id = false)
+    public function hasMonthDetailForYear(int $tahun, string $bulan): bool
     {
-        if ($id == false) {
-            return $this->findAll();
-        } else {
-            return $this->where(['id' => $id])->first();
-        }
+        return $this->db->table('biaya_perkara')
+            ->join('biaya_perkara_detail', 'biaya_perkara_detail.id_biaya_perkara = biaya_perkara.id', 'inner')
+            ->where('biaya_perkara.tahun', $tahun)
+            ->where('biaya_perkara_detail.bulan', $bulan)
+            ->countAllResults() > 0;
     }
 
-    public function cariData($tahun)
+    /** @return list<array<string, mixed>> */
+    public function findDetailsByYear(int $tahun, ?string $bulan = null): array
     {
-        $sql = $this->where(['tahun' => $tahun])->first();
-        if ($sql) {
-            return $this->db->table('biaya_perkara_detail')
-                ->where(['id_biaya_perkara' => $sql['id']])
-                ->get()->getResultArray();
-        } else {
-            return null;
-        }
-    }
+        $builder = $this->db->table('biaya_perkara_detail AS d')
+            ->select('d.id, d.id_biaya_perkara, p.tahun, d.bulan, d.laporan, d.created_at, d.updated_at')
+            ->join('biaya_perkara AS p', 'p.id = d.id_biaya_perkara', 'inner')
+            ->where('p.tahun', $tahun);
 
-    public function checkAlreadyExist($tahun, $bulan = null)
-    {
-        $sql1 = $this->where(['tahun' => $tahun])->first();
-        if ($sql1) {
-            if ($bulan != null) {
-                $sql2 = $this->db->table('biaya_perkara_detail')
-                    ->where(['id_biaya_perkara' => $sql1['id']])
-                    ->where(['bulan' => $bulan])
-                    ->get();
-                if ($sql2->resultID->num_rows > 0) {
-                    return 1;
-                } else {
-                    return 0;
-                }
-            } else {
-                return 1; 
-            }
-        } else {
-            return null;
+        if ($bulan !== null && trim($bulan) !== '') {
+            $builder->where('d.bulan', trim($bulan));
         }
-    }
 
-    protected function _get_datatables_query($table, $column_order, $column_search, $order)
-    {
-        $this->builder = $this->db->table($table);
-        $i = 0;
-        foreach ($column_search as $item) {
-            if ($_POST['search']['value']) {
-                if ($i === 0) {
-                    $this->builder->groupStart();
-                    $this->builder->like($item, $_POST['search']['value']);
-                } else {
-                    $this->builder->orLike($item, $_POST['search']['value']);
-                }
-                if (count($column_search) - 1 == $i)
-                    $this->builder->groupEnd();
-            }
-            $i++;
-        }
-        if (isset($_POST['order'])) {
-            $this->builder->orderBy($column_order[$_POST['order']['0']['column']], $_POST['order']['0']['dir']);
-        } else if (isset($order)) {
-            $order = $order;
-            $this->builder->orderBy(key($order), $order[key($order)]);
-        }
-    }
-
-    public function get_datatables($table, $column_order, $column_search, $order, $data = '')
-    {
-        $this->_get_datatables_query($table, $column_order, $column_search, $order);
-        if ($_POST['length'] != -1)
-            $this->builder->limit($_POST['length'], $_POST['start']);
-        if ($data) {
-            $this->builder->where($data);
-        }
-        $query = $this->builder->get();
-        return $query->getResult();
-    }
-
-    public function count_filtered($table, $column_order, $column_search, $order, $data = '')
-    {
-        $this->_get_datatables_query($table, $column_order, $column_search, $order);
-        if ($data) {
-            $this->builder->where($data);
-        }
-        $this->builder->get();
-        return $this->builder->countAll();
-    }
-
-    public function count_all($table, $data = '')
-    {
-        if ($data) {
-            $this->builder->where($data);
-        }
-        $this->builder->from($table);
-        return $this->builder->countAll();
+        return $builder->orderBy('d.id', 'ASC')->get()->getResultArray();
     }
 }

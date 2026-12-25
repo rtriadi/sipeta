@@ -2,237 +2,140 @@
 
 namespace App\Controllers;
 
-class InformasiPublik extends BaseController
+use App\Models\BaseDataTableModel;
+use App\Models\InformasiPublikDetailModel;
+use App\Models\InformasiPublikModel;
+use CodeIgniter\HTTP\RedirectResponse;
+
+class InformasiPublik extends BaseYearlyParentController
 {
-    public $model;
-    public $output = [
-        'sukses'    => false,
-        'pesan'     => '',
-        'data'      => []
-    ];
+    private InformasiPublikModel $model;
+    private InformasiPublikDetailModel $detailModel;
 
     public function __construct()
     {
-        $this->modelInformasiPublik = new \App\Models\InformasiPublikModel();
-        $this->modelInformasiPublikDetail = new \App\Models\InformasiPublikDetailModel();
+        $this->model       = new InformasiPublikModel();
+        $this->detailModel = new InformasiPublikDetailModel();
     }
 
-    public function index()
+    protected function parentModel(): BaseDataTableModel { return $this->model; }
+    protected function deleteParentWithChildren(int $id): bool { return $this->model->deleteWithDetails($id); }
+    protected function parentTable(): string { return 'informasi_publik'; }
+    protected function parentTitle(): string { return 'Informasi Publik'; }
+    protected function parentGroup(): string { return 'Perkara & Layanan Publik'; }
+    protected function parentRoute(): string { return 'informasipublik'; }
+    protected function parentDescription(): string { return 'Kelola laporan bulanan pelayanan informasi publik (PPID).'; }
+
+    /**
+     * Fixes the 10-months-per-year Undefined Offset crash ($bulan[date('m') - 1]).
+     */
+    protected function statusAlertText(int $tahun): ?array
     {
-        $model = $this->modelInformasiPublik;
-        $bulan = [
-            '01' => 'Januari',
-            '02' => 'Februari',
-            '03' => 'Maret',
-            '04' => 'April',
-            '05' => 'Mei',
-            '06' => 'Juni',
-            '07' => 'Juli',
-            '08' => 'Agustus',
-            '09' => 'September',
-            '10' => 'Oktober',
-            '11' => 'November',
-            '12' => 'Desember'
+        $bulan  = sipeta_month_name((int) date('n'));
+        $exists = $this->model->hasMonthDetailForYear($tahun, $bulan);
+
+        return [
+            'ok'      => $exists,
+            'message' => $exists
+                ? "Laporan Informasi Publik bulan {$bulan} {$tahun} sudah diunggah."
+                : "Laporan Informasi Publik bulan {$bulan} {$tahun} belum diunggah.",
         ];
-        $check = $model->checkAlreadyExist(date('Y'), $bulan[date('m')-1]);
+    }
 
-        $data = [
-            'parent' => 'Laporan',
-            'child' => 'Laporan Pelayanan Informasi Publik',
-            'informasi_publik' => $this->modelInformasiPublik->findAll(),
-            'js' => base_url('/assets/mycustomjs/informasi_publik.js')
+    public function detail(int $id): string|RedirectResponse
+    {
+        $parent = $this->model->find($id);
+        if ($parent === null) {
+            return redirect()->to(base_url('informasipublik'))->with('error', 'Data Informasi Publik tidak ditemukan.');
+        }
+
+        return view('administrator/crud/v_month_link_detail', [
+            'title'     => 'Detail Informasi Publik Tahun ' . $parent['tahun'] . ' - SIPETA',
+            'parent'    => 'Perkara & Layanan Publik',
+            'child'     => 'Detail Informasi Publik Tahun ' . $parent['tahun'],
+            'route'     => 'informasipublik',
+            'label'     => 'Informasi Publik',
+            'parentRow' => $parent,
+            'fkField'   => 'id_informasi_publik',
+            'details'   => $this->detailModel->findByParent($id),
+            'months'    => sipeta_months(),
+        ]);
+    }
+
+    public function tambah(): RedirectResponse
+    {
+        $parentId = (int) $this->request->getPost('id_informasi_publik');
+        if ($parentId <= 0 || $this->model->find($parentId) === null) {
+            return redirect()->to(base_url('informasipublik'))->with('error', 'Periode Informasi Publik tidak ditemukan.');
+        }
+
+        $monthsCsv = implode(',', sipeta_months());
+        $rules     = [
+            'bulan'   => ['label' => 'Bulan', 'rules' => ['required', "in_list[{$monthsCsv}]"]],
+            'laporan' => ['label' => 'Tautan Dokumen', 'rules' => ['required', 'string', 'max_length[255]']],
         ];
-        if ($check == 1) {
-            $data['callout'] = 'callout-info';
-            $data['description'] = 'Data di input secara berkala setiap bulan.';
-        } else {
-            $data['callout'] = 'callout-danger';
-            $data['description'] = 'Belum ada data Informasi Publik untuk Bulan ' . $bulan[date('m')] . ' Tahun ' . date('Y');
+        if (! $this->validate($rules)) {
+            return redirect()->to(base_url('informasipublik/detail/' . $parentId))->withInput()->with('errors', $this->validator->getErrors());
         }
-        return view('administrator/laporan/laporan_informasi_publik/v_informasi_publik', $data);
+
+        $bulan = (string) $this->request->getPost('bulan');
+        if ($this->detailModel->existsMonth($parentId, $bulan)) {
+            return redirect()->to(base_url('informasipublik/detail/' . $parentId))->withInput()->with('error', "Laporan bulan {$bulan} sudah ada untuk tahun ini.");
+        }
+
+        $safeUrl = $this->validateExternalUrl((string) $this->request->getPost('laporan'));
+        if ($safeUrl === null) {
+            return redirect()->to(base_url('informasipublik/detail/' . $parentId))->withInput()->with('error', 'Tautan harus berupa URL http:// atau https:// yang valid.');
+        }
+
+        $this->detailModel->insert(['id_informasi_publik' => $parentId, 'bulan' => $bulan, 'laporan' => $safeUrl]);
+
+        return redirect()->to(base_url('informasipublik/detail/' . $parentId))->with('success', 'Dokumen Informasi Publik berhasil ditambahkan.');
     }
 
-    public function store()
+    public function ubah(): RedirectResponse
     {
-        $model = $this->modelInformasiPublik;
-        $check = $model->checkAlreadyExist($this->request->getPost('tahun'), null);
-        if ($this->request->isAJAX()) {
-            if ($check == 1) {
-                $this->output['sukses'] = false;
-                $this->output['pesan']  = 'Data ditemukan';
-                echo json_encode($this->output);
-            } else {
-                $data = [
-                    'tahun' => $this->request->getPost('tahun')
-                ];
-                $simpan = $model->save($data);
-                if ($simpan) {
-                    $this->output['sukses'] = true;
-                    $this->output['pesan']  = 'Data distore';
-                }
-                echo json_encode($this->output);
-            }
+        $id       = (int) $this->request->getPost('id');
+        $existing = $id > 0 ? $this->detailModel->find($id) : null;
+        if ($existing === null) {
+            return redirect()->to(base_url('informasipublik'))->with('error', 'Detail Informasi Publik tidak ditemukan.');
         }
-    }
 
-    public function edit()
-    {
-        $model = $this->modelInformasiPublik;
-        if ($this->request->isAJAX()) {
-            $id = $this->request->getVar('id');
-            $result = $model->get($id);
-            if ($result) {
-                $this->output['sukses'] = true;
-                $this->output['pesan']  = 'Data ditemukan';
-                $this->output['data']   = $result;
-            }
-            echo json_encode($this->output);
-        }
-    }
-
-    public function update()
-    {
-        $model = $this->modelInformasiPublik;
-        if ($this->request->isAJAX()) {
-            $data = [
-                'id' => $this->request->getVar('id'),
-                'tahun' => $this->request->getPost('tahun')
-            ];
-            $simpan = $model->save($data);
-            if ($simpan) {
-                $this->output['sukses'] = true;
-                $this->output['pesan']  = 'Data diupdate';
-            }
-            echo json_encode($this->output);
-        }
-    }
-
-    public function destroy()
-    {
-        $model = $this->modelInformasiPublik;
-        if ($this->request->isAJAX()) {
-            $id = $this->request->getVar('id');
-            $hapus = $model->delete($id);
-            if ($hapus) {
-                $this->output['sukses'] = true;
-                $this->output['pesan']  = 'Data telah dihapus';
-            }
-            echo json_encode($this->output);
-        }
-    }
-
-    public function show()
-    {
-        $model = $this->modelInformasiPublik;
-        $where = ['id !=' => 0];
-        $column_order   = array('', 'tahun');
-        $column_search  = array('tahun');
-        $order = array('id' => 'DESC');
-        $list = $model->get_datatables('informasi_publik', $column_order, $column_search, $order, $where);
-        $data = array();
-        $no = $_POST['start'];
-        foreach ($list as $lists) {
-            $no++;
-            $row    = array();
-            $row[]  = $no;
-            $row[]  = $lists->tahun;
-            $row[]  = "<button type='button' class='btn btn-sm btn-info' onclick='detail(" . $lists->id . ")'><i class='fa fa-eye'></i> Detail</button> <button type='button' class='btn btn-sm btn-warning' onclick='edit(" . $lists->id . ")'><i class='fa fa-pencil'></i> Edit</button> <button type='button' class='btn btn-sm btn-danger' onclick='hapus(" . $lists->id . ")'><i class='fa fa-trash'></i> Hapus</button>";
-
-            $data[] = $row;
-        }
-        $output = array(
-            "draw" => $_POST['draw'],
-            "recordsTotal" => $model->count_all('informasi_publik', $where),
-            "recordsFiltered" => $model->count_filtered('informasi_publik', $column_order, $column_search, $order, $where),
-            "data" => $data,
-        );
-        echo json_encode($output);
-    }
-
-    public function detail($id_informasi_publik)
-    {
-        $data = [
-            'parent' => 'Laporan',
-            'child' => 'Laporan Pelayanan Informasi Publik',
-            'js' => base_url('/assets/mycustomjs/informasi_publik.js'),
-            'id_informasi_publik' => $id_informasi_publik,
-            'informasi_publik' => $this->modelInformasiPublik->get($id_informasi_publik),
-            'row' => $this->modelInformasiPublikDetail->get($id_informasi_publik)
+        $parentId  = (int) $existing['id_informasi_publik'];
+        $monthsCsv = implode(',', sipeta_months());
+        $rules     = [
+            'bulan'   => ['label' => 'Bulan', 'rules' => ['required', "in_list[{$monthsCsv}]"]],
+            'laporan' => ['label' => 'Tautan Dokumen', 'rules' => ['required', 'string', 'max_length[255]']],
         ];
-        return view('administrator/laporan/laporan_informasi_publik/v_informasi_publik_detail', $data);
-    }
-
-    public function tambah()
-    {
-        $validation = \Config\Services::validation();
-        if (!$this->validate([
-            'bulan' => [
-                'rules' => "required",
-                'errors' => [
-                    'required' => 'Bulan tidak boleh kosong',
-                    'is_unique' => 'Data sudah pernah dibuat'
-                ]
-            ],
-            'laporan' => [
-                'rules' => 'required',
-                'errors' => [
-                    'required' => 'Laporan tidak boleh kosong'
-                ]
-            ]
-        ])) {
-            $errors = $validation->getErrors();
-            session()->setFlashdata('errors', $errors);
-            return redirect()->to(site_url('informasipublik/detail/' . $this->request->getPost('id_informasi_publik')));
-        } else {
-            $data = [
-                'id_informasi_publik' => $this->request->getPost('id_informasi_publik'),
-                'bulan' => $this->request->getPost('bulan'),
-                'laporan' => $this->request->getPost('laporan')
-            ];
-            $this->modelInformasiPublikDetail->save($data);
-            session()->setFlashdata('pesan', 'Data berhasil ditambah');
-            return redirect()->to(site_url('informasipublik/detail/' . $this->request->getPost('id_informasi_publik')));
+        if (! $this->validate($rules)) {
+            return redirect()->to(base_url('informasipublik/detail/' . $parentId))->withInput()->with('errors', $this->validator->getErrors());
         }
-    }
 
-    public function ubah()
-    {
-        $validation = \Config\Services::validation();
-        $id = $this->request->getPost('id');
-        if (!$this->validate([
-            'bulan' => [
-                'rules' => "required",
-                'errors' => [
-                    'required' => 'Bulan tidak boleh kosong',
-                    'is_unique' => 'Data sudah pernah dibuat'
-                ]
-            ],
-            'laporan' => [
-                'rules' => 'required',
-                'errors' => [
-                    'required' => 'Laporan tidak boleh kosong'
-                ]
-            ]
-        ])) {
-            $errors = $validation->getErrors();
-            session()->setFlashdata('errors', $errors);
-            return redirect()->to(site_url('informasipublik/detail/' . $this->request->getPost('id_informasi_publik')));
-        } else {
-            $data = [
-                'id' => $this->request->getPost('id'),
-                'id_informasi_publik' => $this->request->getPost('id_informasi_publik'),
-                'bulan' => $this->request->getPost('bulan'),
-                'laporan' => $this->request->getPost('laporan')
-            ];
-            $this->modelInformasiPublikDetail->save($data);
-            session()->setFlashdata('pesan', 'Data berhasil diubah');
-            return redirect()->to(site_url('informasipublik/detail/' . $this->request->getPost('id_informasi_publik')));
+        $bulan = (string) $this->request->getPost('bulan');
+        if ($this->detailModel->existsMonth($parentId, $bulan, $id)) {
+            return redirect()->to(base_url('informasipublik/detail/' . $parentId))->withInput()->with('error', "Laporan bulan {$bulan} sudah ada untuk tahun ini.");
         }
+
+        $safeUrl = $this->validateExternalUrl((string) $this->request->getPost('laporan'));
+        if ($safeUrl === null) {
+            return redirect()->to(base_url('informasipublik/detail/' . $parentId))->withInput()->with('error', 'Tautan harus berupa URL http:// atau https:// yang valid.');
+        }
+
+        $this->detailModel->update($id, ['bulan' => $bulan, 'laporan' => $safeUrl]);
+
+        return redirect()->to(base_url('informasipublik/detail/' . $parentId))->with('success', 'Dokumen Informasi Publik berhasil diperbarui.');
     }
 
-    public function hapus($id)
+    public function hapus(int $id): RedirectResponse
     {
-        $this->modelInformasiPublikDetail->delete($id);
-        return redirect()->to(site_url('informasipublik'));
+        $existing = $this->detailModel->find($id);
+        if ($existing === null) {
+            return redirect()->to(base_url('informasipublik'))->with('error', 'Detail Informasi Publik tidak ditemukan.');
+        }
+
+        $parentId = (int) $existing['id_informasi_publik'];
+        $this->detailModel->delete($id);
+
+        return redirect()->to(base_url('informasipublik/detail/' . $parentId))->with('success', 'Dokumen Informasi Publik berhasil dihapus.');
     }
 }

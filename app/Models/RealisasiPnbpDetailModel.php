@@ -6,19 +6,17 @@ use CodeIgniter\Model;
 
 class RealisasiPnbpDetailModel extends Model
 {
-    protected $table = 'realisasi_pnbp_detail';
-    protected $primaryKey = 'id';
-    protected $returnType = 'array';
-    protected $allowedFields = ['id_realisasi_pnbp', 'map', 'uraian_jenis_pnbp', 'umum', 'fungsional', 'jumlah'];
+    protected $table         = 'realisasi_pnbp_detail';
+    protected $primaryKey    = 'id';
+    protected $returnType    = 'array';
     protected $useTimestamps = true;
-    protected $createdField  = 'created_at';
-    protected $updatedField  = 'updated_at';
+    protected $allowedFields = [
+        'id_realisasi_pnbp', 'map', 'uraian_jenis_pnbp', 'umum', 'fungsional', 'jumlah',
+    ];
 
-    public function get($id_realisasi_pnbp)
+    /** @return list<array<string, mixed>> */
+    public function findByParent(int $parentId): array
     {
-        return $this->db->table('realisasi_pnbp_detail')
-            ->where('id_realisasi_pnbp', $id_realisasi_pnbp)
-            ->get()
-            ->getResultArray();
+        return $this->where('id_realisasi_pnbp', $parentId)->orderBy('id', 'ASC')->findAll();
     }
 }

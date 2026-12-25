@@ -2,267 +2,197 @@
 
 namespace App\Controllers;
 
-class RealisasiAnggaran extends BaseController
+use App\Models\RealisasiAnggaranDetailModel;
+use App\Models\RealisasiAnggaranModel;
+use App\Services\ExcelImportService;
+use CodeIgniter\HTTP\RedirectResponse;
+use CodeIgniter\HTTP\ResponseInterface;
+use Throwable;
+
+class RealisasiAnggaran extends BaseAdminCrudController
 {
-    public $model;
-    public $output = [
-        'sukses'    => false,
-        'pesan'     => '',
-        'data'      => []
-    ];
+    private RealisasiAnggaranModel $model;
+    private RealisasiAnggaranDetailModel $detailModel;
 
     public function __construct()
     {
-        $this->modelRealisasiAnggaran = new \App\Models\RealisasiAnggaranModel();
-        $this->modelRealisasiAnggaranDetail = new \App\Models\RealisasiAnggaranDetailModel();
+        $this->model       = new RealisasiAnggaranModel();
+        $this->detailModel = new RealisasiAnggaranDetailModel();
     }
 
-    public function index()
+    public function index(): string
     {
-        $bulan = array(
-            1 => 'Januari',
-            2 => 'Februari',
-            3 => 'Maret',
-            4 => 'April',
-            5 => 'Mei',
-            6 => 'Juni',
-            7 => 'Juli',
-            8 => 'Agustus',
-            9 => 'September',
-            10 => 'Oktober',
-            11 => 'November',
-            12 => 'Desember'
-        );
-        $pecahkan = explode('-', date('Y-m-d'));
+        $tahun = (int) date('Y');
+        $bulan = sipeta_month_name((int) date('n'));
 
-        $model = $this->modelRealisasiAnggaran;
-        $check = $model->checkAlreadyExist($bulan[(int)$pecahkan[1]], $pecahkan[0], null, null, null);
-        $counter = 0;
-        foreach ($check as $key => $value) {
-            $counter++;
+        return view('administrator/laporan/laporan_realisasi_anggaran/v_realisasi_anggaran', [
+            'title'       => 'Realisasi Anggaran - SIPETA',
+            'parent'      => 'Keuangan & Anggaran',
+            'child'       => 'Realisasi Anggaran',
+            'bulanNow'    => $bulan,
+            'tahunNow'    => $tahun,
+            'statusBulan' => $this->model->existsByPeriod('bulan', $bulan, (string) $tahun),
+            'months'      => sipeta_months(),
+        ]);
+    }
+
+    public function show(): ResponseInterface
+    {
+        return $this->jsonTablePage($this->model->fetchTablePage($this->request));
+    }
+
+    public function store(): ResponseInterface
+    {
+        if (! $this->validate($this->rules())) {
+            return $this->jsonFail('Periksa kembali isian formulir Anda.', $this->validator->getErrors(), 422);
         }
 
-        $data = [
-            'parent' => 'Laporan Realisasi Anggaran',
-            'child' => 'Realisasi Anggaran',
-            'js' => base_url('/assets/mycustomjs/realisasi_anggaran.js')
-        ];
-        if ($counter > 0) {
-            $data['callout'] = 'callout-info';
-            $data['description'] = 'Data di input secara berkala setiap bulan.';
-        } else {
-            $data['callout'] = 'callout-danger';
-            $data['description'] = 'Belum ada data Informasi Realisasi Anggaran untuk bulan ini';
+        $bulan = (string) $this->request->getPost('bulan');
+        $tahun = (string) ((int) $this->request->getPost('tahun'));
+
+        if ($this->model->existsByPeriod('bulan', $bulan, $tahun)) {
+            return $this->jsonFail("Realisasi Anggaran bulan {$bulan} tahun {$tahun} sudah tersedia.", [], 409);
         }
-        return view('administrator/laporan/laporan_realisasi_anggaran/v_realisasi_anggaran', $data);
+
+        $id = (int) $this->model->insert([
+            'bulan'           => $bulan,
+            'tahun'           => $tahun,
+            'satuan_kerja'    => trim((string) $this->request->getPost('satuan_kerja')),
+            'k_l'             => trim((string) $this->request->getPost('k_l')),
+            'unit_organisasi' => trim((string) $this->request->getPost('unit_organisasi')),
+        ], true);
+
+        return $this->jsonOk('Periode Realisasi Anggaran berhasil ditambahkan.', ['id' => $id], 201);
     }
 
-    public function store()
+    public function edit(): ResponseInterface
     {
-        $model = $this->modelRealisasiAnggaran;
-        $check = $model->checkAlreadyExist($this->request->getPost('bulan'), $this->request->getPost('tahun'), $this->request->getPost('satuan_kerja'), $this->request->getPost('k_l'), $this->request->getPost('unit_organisasi'));
-        if ($this->request->isAJAX()) {
-            $counter = 0;
-            foreach ($check as $key => $value) {
-                $counter++;
-            }
-            if ($counter > 0) {
-                $this->output['sukses'] = false;
-                $this->output['pesan']  = 'Data ditemukan';
-                echo json_encode($this->output);
-            } else {
-                $data = [
-                    'bulan' => $this->request->getPost('bulan'),
-                    'tahun' => $this->request->getPost('tahun'),
-                    'satuan_kerja' => $this->request->getPost('satuan_kerja'),
-                    'k_l' => $this->request->getPost('k_l'),
-                    'unit_organisasi' => $this->request->getPost('unit_organisasi')
-                ];
-                $simpan = $model->save($data);
-                if ($simpan) {
-                    $this->output['sukses'] = true;
-                    $this->output['pesan']  = 'Data distore';
-                }
-                echo json_encode($this->output);
-            }
+        $id  = (int) ($this->request->getPost('id') ?? $this->request->getGet('id') ?? 0);
+        $row = $id > 0 ? $this->model->find($id) : null;
+        if ($row === null) {
+            return $this->jsonFail('Data tidak ditemukan.', [], 404);
         }
+
+        return $this->jsonOk('Data ditemukan.', $row);
     }
 
-    public function edit()
+    public function update(): ResponseInterface
     {
-        $model = $this->modelRealisasiAnggaran;
-        if ($this->request->isAJAX()) {
-            $id = $this->request->getVar('id');
-            $result = $model->get($id);
-            if ($result) {
-                $this->output['sukses'] = true;
-                $this->output['pesan']  = 'Data ditemukan';
-                $this->output['data']   = $result;
-            }
-            echo json_encode($this->output);
+        $id = (int) $this->request->getPost('id');
+        if ($id <= 0 || $this->model->find($id) === null) {
+            return $this->jsonFail('Data tidak ditemukan.', [], 404);
         }
-    }
 
-    public function update()
-    {
-        $model = $this->modelRealisasiAnggaran;
-        if ($this->request->isAJAX()) {
-            $data = [
-                'id' => $this->request->getVar('id'),
-                /* 'bulan' => $this->request->getPost('bulan'),
-                'tahun' => $this->request->getPost('tahun'), */
-                'satuan_kerja' => $this->request->getPost('satuan_kerja'),
-                'k_l' => $this->request->getPost('k_l'),
-                'unit_organisasi' => $this->request->getPost('unit_organisasi')
-            ];
-            $simpan = $model->save($data);
-            if ($simpan) {
-                $this->output['sukses'] = true;
-                $this->output['pesan']  = 'Data diupdate';
-            }
-            echo json_encode($this->output);
+        if (! $this->validate($this->rules())) {
+            return $this->jsonFail('Periksa kembali isian formulir Anda.', $this->validator->getErrors(), 422);
         }
-    }
 
-    public function destroy()
-    {
-        $model = $this->modelRealisasiAnggaran;
-        if ($this->request->isAJAX()) {
-            $id = $this->request->getVar('id');
-            $hapus = $model->delete($id);
-            if ($hapus) {
-                $this->output['sukses'] = true;
-                $this->output['pesan']  = 'Data telah dihapus';
-            }
-            echo json_encode($this->output);
+        $bulan = (string) $this->request->getPost('bulan');
+        $tahun = (string) ((int) $this->request->getPost('tahun'));
+
+        if ($this->model->existsByPeriod('bulan', $bulan, $tahun, $id)) {
+            return $this->jsonFail("Realisasi Anggaran bulan {$bulan} tahun {$tahun} sudah tersedia.", [], 409);
         }
+
+        $this->model->update($id, [
+            'bulan'           => $bulan,
+            'tahun'           => $tahun,
+            'satuan_kerja'    => trim((string) $this->request->getPost('satuan_kerja')),
+            'k_l'             => trim((string) $this->request->getPost('k_l')),
+            'unit_organisasi' => trim((string) $this->request->getPost('unit_organisasi')),
+        ]);
+
+        return $this->jsonOk('Data Realisasi Anggaran berhasil diperbarui.');
     }
 
-    public function show()
+    public function destroy(): ResponseInterface
     {
-        $model = $this->modelRealisasiAnggaran;
-        $where = ['id !=' => 0];
-        $column_order   = array('', 'bulan', 'tahun', 'satuan_kerja', 'k_l', 'unit_organisasi');
-        $column_search  = array('bulan', 'tahun', 'satuan_kerja', 'k_l', 'unit_organisasi');
-        $order = array('id' => 'DESC');
-        $list = $model->get_datatables('realisasi_anggaran', $column_order, $column_search, $order, $where);
-        $data = array();
-        $no = $_POST['start'];
-        foreach ($list as $lists) {
-            $no++;
-            $row    = array();
-            $row[]  = $no;
-            $row[]  = $lists->bulan;
-            $row[]  = $lists->tahun;
-            $row[]  = $lists->satuan_kerja;
-            $row[]  = $lists->k_l;
-            $row[]  = $lists->unit_organisasi;
-            $row[]  = "<button type='button' class='btn btn-sm btn-info' onclick='detail(" . $lists->id . ")'><i class='fa fa-eye'></i> Detail</button> <button type='button' class='btn btn-sm btn-warning' onclick='edit(" . $lists->id . ")'><i class='fa fa-pencil'></i> Edit</button> <button type='button' class='btn btn-sm btn-danger' onclick='hapus(" . $lists->id . ")'><i class='fa fa-trash'></i> Hapus</button>";
-
-            $data[] = $row;
+        $id = (int) $this->request->getPost('id');
+        if ($id <= 0 || $this->model->find($id) === null) {
+            return $this->jsonFail('Data tidak ditemukan.', [], 404);
         }
-        $output = array(
-            "draw" => $_POST['draw'],
-            "recordsTotal" => $model->count_all('realisasi_anggaran', $where),
-            "recordsFiltered" => $model->count_filtered('realisasi_anggaran', $column_order, $column_search, $order, $where),
-            "data" => $data,
-        );
-        echo json_encode($output);
+
+        if (! $this->model->deleteWithDetails($id)) {
+            return $this->jsonFail('Gagal menghapus data beserta detailnya.', [], 500);
+        }
+
+        return $this->jsonOk('Data Realisasi Anggaran beserta detailnya berhasil dihapus.');
     }
 
-    public function detail($id_realisasi_anggaran)
+    public function detail(int $id): string|RedirectResponse
     {
-        $data = [
-            'parent' => 'Laporan Realisasi Anggaran',
-            'child' => 'Realisasi Anggaran',
-            'id_realisasi_anggaran' => $id_realisasi_anggaran,
-            'realisasi_anggaran' => $this->modelRealisasiAnggaran->get($id_realisasi_anggaran),
-            'row' => $this->modelRealisasiAnggaranDetail->get($id_realisasi_anggaran),
-            'js' => ''
-        ];
-        return view('administrator/laporan/laporan_realisasi_anggaran/v_realisasi_anggaran_detail', $data);
+        $parent = $this->model->find($id);
+        if ($parent === null) {
+            return redirect()->to(base_url('realisasianggaran'))->with('error', 'Data Realisasi Anggaran tidak ditemukan.');
+        }
+
+        $details = $this->detailModel->findByParent($id);
+
+        return view('administrator/laporan/laporan_realisasi_anggaran/v_realisasi_anggaran_detail', [
+            'title'     => "Detail Realisasi Anggaran {$parent['bulan']} {$parent['tahun']} - SIPETA",
+            'parent'    => 'Keuangan & Anggaran',
+            'child'     => "Detail Realisasi Anggaran ({$parent['bulan']} {$parent['tahun']})",
+            'parentRow' => $parent,
+            'details'   => $details,
+            'summary'   => RealisasiAnggaranModel::computeSummary($details),
+        ]);
     }
 
-    public function delete($id)
+    public function delete(int $id): RedirectResponse
     {
-        $this->modelRealisasiAnggaranDetail->delete($id);
-        return redirect()->to(site_url('realisasianggaran'));
+        $existing = $this->detailModel->find($id);
+        if ($existing === null) {
+            return redirect()->to(base_url('realisasianggaran'))->with('error', 'Baris detail tidak ditemukan.');
+        }
+
+        $parentId = (int) $existing['id_realisasi_anggaran'];
+        $this->detailModel->delete($id);
+
+        return redirect()->to(base_url('realisasianggaran/detail/' . $parentId))->with('success', 'Baris detail Realisasi Anggaran berhasil dihapus.');
     }
 
-    public function importExcel($id_realisasi_anggaran)
+    public function importExcel(): RedirectResponse
     {
-        $insert = 0;
-        $update = 0;
+        $parentId = (int) $this->request->getPost('id_realisasi_anggaran');
+        if ($parentId <= 0 || $this->model->find($parentId) === null) {
+            return redirect()->to(base_url('realisasianggaran'))->with('error', 'Periode Realisasi Anggaran tidak ditemukan.');
+        }
 
-        $validation =  \Config\Services::validation();
+        $validation = service('validation');
+        if (! $validation->run([], 'fileexcel')) {
+            return redirect()->to(base_url('realisasianggaran/detail/' . $parentId))
+                ->with('errors', $validation->getErrors());
+        }
+
         $file = $this->request->getFile('fileexcel');
-
-        $data = array(
-            'fileexcel' => $file,
-        );
-
-        if ($validation->run($data, 'import') == FALSE) {
-
-            session()->setFlashdata('errors', $validation->getErrors());
-            return redirect()->to(base_url('keuanganperkara'));
-        } else {
-
-            // ambil extension dari file excel
-            $extension = $file->getClientExtension();
-
-            // format excel 2007 ke bawah
-            if ('xls' == $extension) {
-                $reader = new \PhpOffice\PhpSpreadsheet\Reader\Xls();
-                // format excel 2010 ke atas
-            } else {
-                $reader = new \PhpOffice\PhpSpreadsheet\Reader\Xlsx();
-            }
-            $spreadsheet = $reader->load($file);
-            $allDataInSheet = $spreadsheet->getActiveSheet()->toArray();
-            $flag = true;
-            $i = 0;
-            foreach ($allDataInSheet as $value) {
-                // lewati baris ke 0 pada file excel
-                // dalam kasus ini, array ke 0 adalah para title
-                if ($flag) {
-                    $flag = false;
-                    continue;
-                }
-
-                $inserdata[$i]['uraian_belanja'] = $value[0];
-                $inserdata[$i]['pagu_dipa'] = $value[1];
-                $inserdata[$i]['realisasi_sd_bulan_lalu_rp'] = $value[2];
-                $inserdata[$i]['realisasi_sd_bulan_lalu_persen'] = $value[3];
-                $inserdata[$i]['realisasi_bulan_ini_rp'] = $value[4];
-                $inserdata[$i]['realisasi_bulan_ini_persen'] = $value[5];
-                $inserdata[$i]['realisasi_sd_bulan_ini_rp'] = $value[6];
-                $inserdata[$i]['realisasi_sd_bulan_ini_persen'] = $value[7];
-                $inserdata[$i]['sisa_dana_sd_bulan_ini_rp'] = $value[8];
-                $inserdata[$i]['sisa_dana_sd_bulan_ini_persen'] = $value[9];
-                $i++;
-            }
-
-            foreach ($inserdata as $dt) {
-                $data = [
-                    'id_realisasi_anggaran' => $id_realisasi_anggaran,
-                    'uraian_belanja' => $dt['uraian_belanja'],
-                    'pagu_dipa' => $dt['pagu_dipa'],
-                    'realisasi_sd_bulan_lalu_rp' => $dt['realisasi_sd_bulan_lalu_rp'],
-                    'realisasi_sd_bulan_lalu_persen' => $dt['realisasi_sd_bulan_lalu_persen'],
-                    'realisasi_bulan_ini_rp' => $dt['realisasi_bulan_ini_rp'],
-                    'realisasi_bulan_ini_persen' => $dt['realisasi_bulan_ini_persen'],
-                    'realisasi_sd_bulan_ini_rp' => $dt['realisasi_sd_bulan_ini_rp'],
-                    'realisasi_sd_bulan_ini_persen' => $dt['realisasi_sd_bulan_ini_persen'],
-                    'sisa_dana_sd_bulan_ini_rp' => $dt['sisa_dana_sd_bulan_ini_rp'],
-                    'sisa_dana_sd_bulan_ini_persen' => $dt['sisa_dana_sd_bulan_ini_persen']
-                ];
-                $inserts = $this->modelRealisasiAnggaranDetail->insert($data);
-                if ($inserts) {
-                    $insert++;
-                }
-            }
-            session()->setFlashdata('pesan', 'Insert = ' . $insert . ' Update = ' . $update);
-            return redirect()->to(base_url('/realisasianggaran'));
+        if ($file === null) {
+            return redirect()->to(base_url('realisasianggaran/detail/' . $parentId))->with('error', 'File Excel tidak ditemukan.');
         }
+
+        try {
+            $result = (new ExcelImportService())->importRealisasiAnggaran($file, $parentId, true);
+
+            return redirect()->to(base_url('realisasianggaran/detail/' . $parentId))
+                ->with('success', "Berhasil mengimpor {$result['inserted']} baris detail Realisasi Anggaran.");
+        } catch (Throwable $e) {
+            log_message('error', 'RealisasiAnggaran import failed: ' . $e->getMessage());
+
+            return redirect()->to(base_url('realisasianggaran/detail/' . $parentId))
+                ->with('error', 'Gagal mengimpor file Excel: ' . $e->getMessage());
+        }
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    private function rules(): array
+    {
+        $monthsCsv = implode(',', sipeta_months());
+
+        return [
+            'bulan'           => ['label' => 'Bulan', 'rules' => ['required', "in_list[{$monthsCsv}]"]],
+            'tahun'           => ['label' => 'Tahun', 'rules' => ['required', 'integer', 'greater_than_equal_to[2000]', 'less_than_equal_to[2100]']],
+            'satuan_kerja'    => ['label' => 'Satuan Kerja', 'rules' => ['required', 'string', 'max_length[255]']],
+            'k_l'             => ['label' => 'Kementerian / Lembaga', 'rules' => ['required', 'string', 'max_length[255]']],
+            'unit_organisasi' => ['label' => 'Unit Organisasi', 'rules' => ['required', 'string', 'max_length[255]']],
+        ];
     }
 }

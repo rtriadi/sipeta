@@ -1,46 +1,85 @@
-<?php namespace Config;
+<?php
 
-use CodeIgniter\Config\BaseConfig;
+namespace Config;
 
-class Filters extends BaseConfig
+use App\Filters\ApiAuthFilter;
+use App\Filters\ApiRateLimitFilter;
+use App\Filters\FilterAuth;
+use App\Filters\RoleFilter;
+use CodeIgniter\Config\Filters as BaseFilters;
+use CodeIgniter\Filters\Cors;
+use CodeIgniter\Filters\CSRF;
+use CodeIgniter\Filters\DebugToolbar;
+use CodeIgniter\Filters\ForceHTTPS;
+use CodeIgniter\Filters\Honeypot;
+use CodeIgniter\Filters\InvalidChars;
+use CodeIgniter\Filters\PageCache;
+use CodeIgniter\Filters\PerformanceMetrics;
+use CodeIgniter\Filters\SecureHeaders;
+
+class Filters extends BaseFilters
 {
-	// Makes reading things below nicer,
-	// and simpler to change out script that's used.
-	public $aliases = [
-		'csrf'     => \CodeIgniter\Filters\CSRF::class,
-		'toolbar'  => \CodeIgniter\Filters\DebugToolbar::class,
-		'honeypot' => \CodeIgniter\Filters\Honeypot::class,
-		'cors'     => \App\Filters\Cors::class,
-		'filterauth' => \App\Filters\FilterAuth::class,
-	];
+    /**
+     * @var array<string, class-string|list<class-string>>
+     */
+    public array $aliases = [
+        'csrf'           => CSRF::class,
+        'toolbar'        => DebugToolbar::class,
+        'honeypot'       => Honeypot::class,
+        'invalidchars'   => InvalidChars::class,
+        'secureheaders'  => SecureHeaders::class,
+        'cors'           => Cors::class,
+        'forcehttps'     => ForceHTTPS::class,
+        'pagecache'      => PageCache::class,
+        'performance'    => PerformanceMetrics::class,
+        'auth'           => FilterAuth::class,
+        'role'           => RoleFilter::class,
+        'api_auth'       => ApiAuthFilter::class,
+        'api_rate_limit' => ApiRateLimitFilter::class,
+    ];
 
-	// Always applied before every request
-	public $globals = [
-		'before' => [
-			'cors',
-			'filterauth' => ['except' => [
-				'auth', 'auth/*',
-				'home', 'home/*',
-				'informasi', 'informasi/*',
-				'api', 'api/*',
-				'listapi', 'listapi/*'
-			]],
-			//'honeypot'
-			// 'csrf',
-		],
-		'after'  => [
-			'toolbar',
-			//'honeypot'
-		],
-	];
+    /**
+     * @var array{before: list<string>, after: list<string>}
+     */
+    public array $required = [
+        'before' => [
+            'forcehttps',
+            'pagecache',
+        ],
+        'after' => [
+            'pagecache',
+            'performance',
+            'toolbar',
+        ],
+    ];
 
-	// Works on all of a particular HTTP method
-	// (GET, POST, etc) as BEFORE filters only
-	//     like: 'post' => ['CSRF', 'throttle'],
-	public $methods = [];
+    /**
+     * @var array{
+     *     before: array<string, array{except: list<string>|string}>|list<string>,
+     *     after: array<string, array{except: list<string>|string}>|list<string>
+     * }
+     */
+    public array $globals = [
+        'before' => [
+            'invalidchars',
+            'csrf' => ['except' => ['api', 'api/*']],
+        ],
+        'after' => [
+            'secureheaders',
+        ],
+    ];
 
-	// List filter aliases and any before/after uri patterns
-	// that they should run on, like:
-	//    'isLoggedIn' => ['before' => ['account/*', 'profiles/*']],
-	public $filters = [];
+    /** @var array<string, list<string>> */
+    public array $methods = [];
+
+    /** @var array<string, array<string, list<string>>> */
+    public array $filters = [
+        'cors' => [
+            'before' => ['api', 'api/*'],
+            'after'  => ['api', 'api/*'],
+        ],
+        'api_rate_limit' => [
+            'before' => ['api', 'api/*'],
+        ],
+    ];
 }

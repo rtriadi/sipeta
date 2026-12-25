@@ -2,237 +2,123 @@
 
 namespace App\Controllers;
 
-class Lhkpn extends BaseController
+use App\Models\BaseDataTableModel;
+use App\Models\JabatanModel;
+use App\Models\LhkpnDetailModel;
+use App\Models\LhkpnModel;
+use CodeIgniter\HTTP\RedirectResponse;
+
+class Lhkpn extends BaseYearlyParentController
 {
-    public $model;
-    public $output = [
-        'sukses'    => false,
-        'pesan'     => '',
-        'data'      => []
-    ];
+    private LhkpnModel $model;
+    private LhkpnDetailModel $detailModel;
+    private JabatanModel $jabatanModel;
 
     public function __construct()
     {
-        $this->modelLhkpn = new \App\Models\LhkpnModel();
-        $this->modelLhkpnDetail = new \App\Models\LhkpnDetailModel();
+        $this->model        = new LhkpnModel();
+        $this->detailModel  = new LhkpnDetailModel();
+        $this->jabatanModel = new JabatanModel();
     }
 
-    public function index()
+    protected function parentModel(): BaseDataTableModel { return $this->model; }
+    protected function deleteParentWithChildren(int $id): bool { return $this->model->deleteWithDetails($id); }
+    protected function parentTable(): string { return 'lhkpn'; }
+    protected function parentTitle(): string { return 'LHKPN'; }
+    protected function parentGroup(): string { return 'Kinerja & Kepatuhan'; }
+    protected function parentRoute(): string { return 'lhkpn'; }
+    protected function parentDescription(): string { return 'Kelola bukti pelaporan LHKPN pejabat per tahun.'; }
+
+    public function detail(int $id): string|RedirectResponse
     {
-        $model = $this->modelLhkpn;
-        $check = $model->checkAlreadyExist(date('Y'));
-        $counter = 0;
-        foreach ($check as $key => $value) {
-            $counter++;
+        $parent = $this->model->find($id);
+        if ($parent === null) {
+            return redirect()->to(base_url('lhkpn'))->with('error', 'Data LHKPN tidak ditemukan.');
         }
 
-        $data = [
-            'parent' => 'Laporan',
-            'child' => 'LHKPN',
-            'js' => base_url('/assets/mycustomjs/lhkpn.js')
+        return view('administrator/laporan/lhkpn/v_lhkpn_detail', [
+            'title'     => 'Detail LHKPN Tahun ' . $parent['tahun'] . ' - SIPETA',
+            'parent'    => 'Kinerja & Kepatuhan',
+            'child'     => 'Detail LHKPN Tahun ' . $parent['tahun'],
+            'parentRow' => $parent,
+            'details'   => $this->detailModel->findByParent($id),
+            'jabatan'   => $this->jabatanModel->orderBy('id', 'ASC')->findAll(),
+        ]);
+    }
+
+    public function tambah(): RedirectResponse
+    {
+        $parentId = (int) $this->request->getPost('id_lhkpn');
+        if ($parentId <= 0 || $this->model->find($parentId) === null) {
+            return redirect()->to(base_url('lhkpn'))->with('error', 'Periode LHKPN tidak ditemukan.');
+        }
+
+        $rules = [
+            'nama'    => ['label' => 'Nama Pejabat', 'rules' => ['required', 'string', 'max_length[255]']],
+            'jabatan' => ['label' => 'Jabatan', 'rules' => ['required', 'string', 'max_length[255]']],
+            'laporan' => ['label' => 'Tautan Bukti LHKPN', 'rules' => ['required', 'string', 'max_length[255]']],
         ];
-        if ($counter > 0) {
-            $data['callout'] = 'callout-info';
-            $data['description'] = 'Data di input secara berkala setiap tahun.';
-        } else {
-            $data['callout'] = 'callout-danger';
-            $data['description'] = 'Belum ada data Informasi LHKPN untuk Tahun ' . (date('Y') - 1);
+        if (! $this->validate($rules)) {
+            return redirect()->to(base_url('lhkpn/detail/' . $parentId))->withInput()->with('errors', $this->validator->getErrors());
         }
-        return view('administrator/laporan/lhkpn/v_lhkpn', $data);
+
+        $safeUrl = $this->validateExternalUrl((string) $this->request->getPost('laporan'));
+        if ($safeUrl === null) {
+            return redirect()->to(base_url('lhkpn/detail/' . $parentId))->withInput()->with('error', 'Tautan harus berupa URL http:// atau https:// yang valid.');
+        }
+
+        $this->detailModel->insert([
+            'id_lhkpn' => $parentId,
+            'nama'     => trim((string) $this->request->getPost('nama')),
+            'jabatan'  => trim((string) $this->request->getPost('jabatan')),
+            'laporan'  => $safeUrl,
+        ]);
+
+        return redirect()->to(base_url('lhkpn/detail/' . $parentId))->with('success', 'Data LHKPN pejabat berhasil ditambahkan.');
     }
 
-    public function store()
+    public function ubah(): RedirectResponse
     {
-        $model = $this->modelLhkpn;
-        $check = $model->checkAlreadyExist($this->request->getPost('tahun') + 1);
-        if ($this->request->isAJAX()) {
-            $counter = 0;
-            foreach ($check as $key => $value) {
-                $counter++;
-            }
-            if ($counter > 0) {
-                $this->output['sukses'] = false;
-                $this->output['pesan']  = 'Data ditemukan';
-                echo json_encode($this->output);
-            } else {
-                $data = [
-                    'tahun' => $this->request->getPost('tahun')
-                ];
-                $simpan = $model->save($data);
-                if ($simpan) {
-                    $this->output['sukses'] = true;
-                    $this->output['pesan']  = 'Data distore';
-                }
-                echo json_encode($this->output);
-            }
+        $id       = (int) $this->request->getPost('id');
+        $existing = $id > 0 ? $this->detailModel->find($id) : null;
+        if ($existing === null) {
+            return redirect()->to(base_url('lhkpn'))->with('error', 'Detail LHKPN tidak ditemukan.');
         }
-    }
 
-    public function edit()
-    {
-        $model = $this->modelLhkpn;
-        if ($this->request->isAJAX()) {
-            $id = $this->request->getVar('id');
-            $result = $model->get($id);
-            if ($result) {
-                $this->output['sukses'] = true;
-                $this->output['pesan']  = 'Data ditemukan';
-                $this->output['data']   = $result;
-            }
-            echo json_encode($this->output);
-        }
-    }
-
-    public function update()
-    {
-        $model = $this->modelLhkpn;
-        if ($this->request->isAJAX()) {
-            $data = [
-                'id' => $this->request->getVar('id'),
-                /* 'tahun' => $this->request->getPost('tahun'), */
-            ];
-            $simpan = $model->save($data);
-            if ($simpan) {
-                $this->output['sukses'] = true;
-                $this->output['pesan']  = 'Data diupdate';
-            }
-            echo json_encode($this->output);
-        }
-    }
-
-    public function destroy()
-    {
-        $model = $this->modelLhkpn;
-        if ($this->request->isAJAX()) {
-            $id = $this->request->getVar('id');
-            $hapus = $model->delete($id);
-            if ($hapus) {
-                $this->output['sukses'] = true;
-                $this->output['pesan']  = 'Data telah dihapus';
-            }
-            echo json_encode($this->output);
-        }
-    }
-
-    public function show()
-    {
-        $model = $this->modelLhkpn;
-        $where = ['id !=' => 0];
-        $column_order   = array('', 'tahun');
-        $column_search  = array('tahun');
-        $order = array('id' => 'DESC');
-        $list = $model->get_datatables('lhkpn', $column_order, $column_search, $order, $where);
-        $data = array();
-        $no = $_POST['start'];
-        foreach ($list as $lists) {
-            $no++;
-            $row    = array();
-            $row[]  = $no;
-            $row[]  = $lists->tahun;
-            $row[]  = "<button type='button' class='btn btn-sm btn-info' onclick='detail(" . $lists->id . ")'><i class='fa fa-eye'></i> Detail</button> <button type='button' class='btn btn-sm btn-warning' onclick='edit(" . $lists->id . ")'><i class='fa fa-pencil'></i> Edit</button> <button type='button' class='btn btn-sm btn-danger' onclick='hapus(" . $lists->id . ")'><i class='fa fa-trash'></i> Hapus</button>";
-
-            $data[] = $row;
-        }
-        $output = array(
-            "draw" => $_POST['draw'],
-            "recordsTotal" => $model->count_all('lhkpn', $where),
-            "recordsFiltered" => $model->count_filtered('lhkpn', $column_order, $column_search, $order, $where),
-            "data" => $data,
-        );
-        echo json_encode($output);
-    }
-
-    public function detail($id_lhkpn)
-    {
-        $data = [
-            'parent' => 'Laporan',
-            'child' => 'LHKPN',
-            'js' => '',
-            'validation' => \Config\Services::validation(),
-            'id_lhkpn' => $id_lhkpn,
-            'lhkpn' => $this->modelLhkpn->get($id_lhkpn),
-            'row' => $this->modelLhkpnDetail->get($id_lhkpn)
+        $parentId = (int) $existing['id_lhkpn'];
+        $rules    = [
+            'nama'    => ['label' => 'Nama Pejabat', 'rules' => ['required', 'string', 'max_length[255]']],
+            'jabatan' => ['label' => 'Jabatan', 'rules' => ['required', 'string', 'max_length[255]']],
+            'laporan' => ['label' => 'Tautan Bukti LHKPN', 'rules' => ['required', 'string', 'max_length[255]']],
         ];
-        return view('administrator/laporan/lhkpn/v_lhkpn_detail', $data);
-    }
-
-    public function tambah()
-    {
-        if (!$this->validate([
-            'nama' => [
-                'rules' => 'required',
-                'errors' => [
-                    'required' => 'Nama tidak boleh kosong'
-                ]
-            ],
-            'jabatan' => [
-                'rules' => 'required',
-                'errors' => [
-                    'required' => 'Jabatan tidak boleh kosong'
-                ]
-            ],
-            'laporan' => [
-                'rules' => 'required',
-                'errors' => [
-                    'required' => 'Laporan tidak boleh kosong'
-                ]
-            ]
-        ])) {
-            return redirect()->to(site_url('lhkpn/detail/' . $this->request->getPost('id_lhkpn')))->withInput();
-        } else {
-            $data = [
-                'id_lhkpn' => $this->request->getPost('id_lhkpn'),
-                'nama' => $this->request->getPost('nama'),
-                'jabatan' => $this->request->getPost('jabatan'),
-                'laporan' => $this->request->getPost('laporan')
-            ];
-            $this->modelLhkpnDetail->save($data);
-            session()->setFlashdata('pesan', 'Data berhasil ditambah');
-            return redirect()->to(site_url('lhkpn/detail/' . $this->request->getPost('id_lhkpn')));
+        if (! $this->validate($rules)) {
+            return redirect()->to(base_url('lhkpn/detail/' . $parentId))->withInput()->with('errors', $this->validator->getErrors());
         }
-    }
 
-
-    public function ubah()
-    {
-        if (!$this->validate([
-            'nama' => [
-                'rules' => 'required',
-                'errors' => [
-                    'required' => 'Nama tidak boleh kosong'
-                ]
-            ],
-            'jabatan' => [
-                'rules' => 'required',
-                'errors' => [
-                    'required' => 'Jabatan tidak boleh kosong'
-                ]
-            ],
-            'laporan' => [
-                'rules' => 'required',
-                'errors' => [
-                    'required' => 'Laporan tidak boleh kosong'
-                ]
-            ]
-        ])) {
-            return redirect()->to(site_url('lhkpn/detail/' . $this->request->getPost('id_lhkpn')))->withInput();
-        } else {
-            $data = [
-                'id' => $this->request->getPost('id'),
-                'id_lhkpn' => $this->request->getPost('id_lhkpn'),
-                'nama' => $this->request->getPost('nama'),
-                'jabatan' => $this->request->getPost('jabatan'),
-                'laporan' => $this->request->getPost('laporan')
-            ];
-            $this->modelLhkpnDetail->save($data);
-            session()->setFlashdata('pesan', 'Data berhasil diubah');
-            return redirect()->to(site_url('lhkpn/detail/' . $this->request->getPost('id_lhkpn')));
+        $safeUrl = $this->validateExternalUrl((string) $this->request->getPost('laporan'));
+        if ($safeUrl === null) {
+            return redirect()->to(base_url('lhkpn/detail/' . $parentId))->withInput()->with('error', 'Tautan harus berupa URL http:// atau https:// yang valid.');
         }
+
+        $this->detailModel->update($id, [
+            'nama'    => trim((string) $this->request->getPost('nama')),
+            'jabatan' => trim((string) $this->request->getPost('jabatan')),
+            'laporan' => $safeUrl,
+        ]);
+
+        return redirect()->to(base_url('lhkpn/detail/' . $parentId))->with('success', 'Data LHKPN pejabat berhasil diperbarui.');
     }
 
-    public function hapus($id)
+    public function hapus(int $id): RedirectResponse
     {
-        $this->modelLhkpnDetail->delete($id);
-        return redirect()->to(site_url('lhkpn'));
+        $existing = $this->detailModel->find($id);
+        if ($existing === null) {
+            return redirect()->to(base_url('lhkpn'))->with('error', 'Detail LHKPN tidak ditemukan.');
+        }
+
+        $parentId = (int) $existing['id_lhkpn'];
+        $this->detailModel->delete($id);
+
+        return redirect()->to(base_url('lhkpn/detail/' . $parentId))->with('success', 'Data LHKPN pejabat berhasil dihapus.');
     }
 }

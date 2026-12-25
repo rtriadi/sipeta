@@ -2,244 +2,121 @@
 
 namespace App\Controllers;
 
-class Rkakl extends BaseController
+use App\Models\BaseDataTableModel;
+use App\Models\RkaklDetailModel;
+use App\Models\RkaklModel;
+use CodeIgniter\HTTP\RedirectResponse;
+
+class Rkakl extends BaseYearlyParentController
 {
-    public $model;
-    public $output = [
-        'sukses'    => false,
-        'pesan'     => '',
-        'data'      => []
-    ];
+    private RkaklModel $model;
+    private RkaklDetailModel $detailModel;
 
     public function __construct()
     {
-        $this->modelRkakl = new \App\Models\RkaklModel();
-        $this->modelRkaklDetail = new \App\Models\RkaklDetailModel();
+        $this->model       = new RkaklModel();
+        $this->detailModel = new RkaklDetailModel();
     }
 
-    public function index()
+    protected function parentModel(): BaseDataTableModel { return $this->model; }
+    protected function deleteParentWithChildren(int $id): bool { return $this->model->deleteWithDetails($id); }
+    protected function parentTable(): string { return 'rkakl'; }
+    protected function parentTitle(): string { return 'RKA-KL'; }
+    protected function parentGroup(): string { return 'Keuangan & Anggaran'; }
+    protected function parentRoute(): string { return 'rkakl'; }
+    protected function parentDescription(): string { return 'Kelola periode tahun dan tautan dokumen RKA-KL DIPA 01 & DIPA 04.'; }
+
+    public function detail(int $id): string|RedirectResponse
     {
-        $model = $this->modelRkakl;
-        $check = $model->checkAlreadyExist(date('Y'));
-        $counter = 0;
-        foreach ($check as $key => $value) {
-            $counter++;
+        $parent = $this->model->find($id);
+        if ($parent === null) {
+            return redirect()->to(base_url('rkakl'))->with('error', 'Data RKA-KL tidak ditemukan.');
         }
 
-        $data = [
-            'parent' => 'Laporan',
-            'child' => 'RKAK-L',
-            'js' => base_url('/assets/mycustomjs/rkakl.js')
+        return view('administrator/crud/v_dipa_link_detail', [
+            'title'     => 'Detail RKA-KL Tahun ' . $parent['tahun'] . ' - SIPETA',
+            'parent'    => 'Keuangan & Anggaran',
+            'child'     => 'Detail RKA-KL Tahun ' . $parent['tahun'],
+            'route'     => 'rkakl',
+            'label'     => 'RKA-KL',
+            'parentRow' => $parent,
+            'fkField'   => 'id_rkakl',
+            'details'   => $this->detailModel->findByParent($id),
+        ]);
+    }
+
+    public function tambah(): RedirectResponse
+    {
+        $parentId = (int) $this->request->getPost('id_rkakl');
+        if ($parentId <= 0 || $this->model->find($parentId) === null) {
+            return redirect()->to(base_url('rkakl'))->with('error', 'Periode RKA-KL tidak ditemukan.');
+        }
+
+        $rules = [
+            'dipa'    => ['label' => 'Kode DIPA', 'rules' => ['required', 'in_list[01,04]']],
+            'laporan' => ['label' => 'Tautan Dokumen', 'rules' => ['required', 'string', 'max_length[255]']],
         ];
-        if ($counter > 0) {
-            $data['callout'] = 'callout-info';
-            $data['description'] = 'Data di input secara berkala setiap tahun.';
-        } else {
-            $data['callout'] = 'callout-danger';
-            $data['description'] = 'Belum ada data Informasi RKAK-L untuk Tahun ini';
+        if (! $this->validate($rules)) {
+            return redirect()->to(base_url('rkakl/detail/' . $parentId))->withInput()->with('errors', $this->validator->getErrors());
         }
-        return view('administrator/laporan/rkakl/v_rkakl', $data);
+
+        $dipa = (string) $this->request->getPost('dipa');
+        if ($this->detailModel->existsDipa($parentId, $dipa)) {
+            return redirect()->to(base_url('rkakl/detail/' . $parentId))->withInput()->with('error', "Dokumen RKA-KL DIPA {$dipa} untuk tahun ini sudah ada.");
+        }
+
+        $safeUrl = $this->validateExternalUrl((string) $this->request->getPost('laporan'));
+        if ($safeUrl === null) {
+            return redirect()->to(base_url('rkakl/detail/' . $parentId))->withInput()->with('error', 'Tautan harus berupa URL http:// atau https:// yang valid.');
+        }
+
+        $this->detailModel->insert(['id_rkakl' => $parentId, 'dipa' => $dipa, 'laporan' => $safeUrl]);
+
+        return redirect()->to(base_url('rkakl/detail/' . $parentId))->with('success', 'Dokumen RKA-KL berhasil ditambahkan.');
     }
 
-    public function store()
+    public function ubah(): RedirectResponse
     {
-        $model = $this->modelRkakl;
-        $check = $model->checkAlreadyExist($this->request->getPost('tahun'));
-        if ($this->request->isAJAX()) {
-            $counter = 0;
-            foreach ($check as $key => $value) {
-                $counter++;
-            }
-            if ($counter > 0) {
-                $this->output['sukses'] = false;
-                $this->output['pesan']  = 'Data ditemukan';
-                echo json_encode($this->output);
-            } else {
-                $data = [
-                    'tahun' => $this->request->getPost('tahun')
-                ];
-                $simpan = $model->save($data);
-                if ($simpan) {
-                    $this->output['sukses'] = true;
-                    $this->output['pesan']  = 'Data distore';
-                }
-                echo json_encode($this->output);
-            }
+        $id       = (int) $this->request->getPost('id');
+        $existing = $id > 0 ? $this->detailModel->find($id) : null;
+        if ($existing === null) {
+            return redirect()->to(base_url('rkakl'))->with('error', 'Detail RKA-KL tidak ditemukan.');
         }
-    }
 
-    public function edit()
-    {
-        $model = $this->modelRkakl;
-        if ($this->request->isAJAX()) {
-            $id = $this->request->getVar('id');
-            $result = $model->get($id);
-            if ($result) {
-                $this->output['sukses'] = true;
-                $this->output['pesan']  = 'Data ditemukan';
-                $this->output['data']   = $result;
-            }
-            echo json_encode($this->output);
-        }
-    }
-
-    public function update()
-    {
-        $model = $this->modelRkakl;
-        if ($this->request->isAJAX()) {
-            $data = [
-                'id' => $this->request->getVar('id'),
-                /* 'tahun' => $this->request->getPost('tahun'), */
-            ];
-            $simpan = $model->save($data);
-            if ($simpan) {
-                $this->output['sukses'] = true;
-                $this->output['pesan']  = 'Data diupdate';
-            }
-            echo json_encode($this->output);
-        }
-    }
-
-    public function destroy()
-    {
-        $model = $this->modelRkakl;
-        if ($this->request->isAJAX()) {
-            $id = $this->request->getVar('id');
-            $hapus = $model->delete($id);
-            if ($hapus) {
-                $this->output['sukses'] = true;
-                $this->output['pesan']  = 'Data telah dihapus';
-            }
-            echo json_encode($this->output);
-        }
-    }
-
-    public function show()
-    {
-        $model = $this->modelRkakl;
-        $where = ['id !=' => 0];
-        $column_order   = array('', 'tahun');
-        $column_search  = array('tahun');
-        $order = array('id' => 'DESC');
-        $list = $model->get_datatables('rkakl', $column_order, $column_search, $order, $where);
-        $data = array();
-        $no = $_POST['start'];
-        foreach ($list as $lists) {
-            $no++;
-            $row    = array();
-            $row[]  = $no;
-            $row[]  = $lists->tahun;
-            $row[]  = "<button type='button' class='btn btn-sm btn-info' onclick='detail(" . $lists->id . ")'><i class='fa fa-eye'></i> Detail</button> <button type='button' class='btn btn-sm btn-warning' onclick='edit(" . $lists->id . ")'><i class='fa fa-pencil'></i> Edit</button> <button type='button' class='btn btn-sm btn-danger' onclick='hapus(" . $lists->id . ")'><i class='fa fa-trash'></i> Hapus</button>";
-
-            $data[] = $row;
-        }
-        $output = array(
-            "draw" => $_POST['draw'],
-            "recordsTotal" => $model->count_all('rkakl', $where),
-            "recordsFiltered" => $model->count_filtered('rkakl', $column_order, $column_search, $order, $where),
-            "data" => $data,
-        );
-        echo json_encode($output);
-    }
-
-    public function detail($id_rkakl)
-    {
-        $data = [
-            'parent' => 'Laporan',
-            'child' => 'RKAK-L',
-            'js' => base_url('/assets/mycustomjs/rkakl.js'),
-            'id_rkakl' => $id_rkakl,
-            'rkakl' => $this->modelRkakl->get($id_rkakl),
-            'row' => $this->modelRkaklDetail->get($id_rkakl)
+        $parentId = (int) $existing['id_rkakl'];
+        $rules    = [
+            'dipa'    => ['label' => 'Kode DIPA', 'rules' => ['required', 'in_list[01,04]']],
+            'laporan' => ['label' => 'Tautan Dokumen', 'rules' => ['required', 'string', 'max_length[255]']],
         ];
-        return view('administrator/laporan/rkakl/v_rkakl_detail', $data);
-    }
-
-    public function tambah()
-    {
-        $validation = \Config\Services::validation();
-        if (!$this->validate([
-            /* 'dipa' => [
-                'rules' => "required|is_unique[rkakl_detail.dipa]",
-                'errors' => [
-                    'required' => 'Dipa tidak boleh kosong',
-                    'is_unique' => 'Data sudah pernah dibuat'
-                ]
-            ], */
-            'dipa' => [
-                'rules' => "required",
-                'errors' => [
-                    'required' => 'Dipa tidak boleh kosong',
-                    'is_unique' => 'Data sudah pernah dibuat'
-                ]
-            ],
-            'laporan' => [
-                'rules' => 'required',
-                'errors' => [
-                    'required' => 'Laporan tidak boleh kosong'
-                ]
-            ]
-        ])) {
-            $errors = $validation->getErrors();
-            session()->setFlashdata('errors', $errors);
-            return redirect()->to(site_url('rkakl/detail/' . $this->request->getPost('id_rkakl')));
-        } else {
-            $data = [
-                'id_rkakl' => $this->request->getPost('id_rkakl'),
-                'dipa' => $this->request->getPost('dipa'),
-                'laporan' => $this->request->getPost('laporan')
-            ];
-            $this->modelRkaklDetail->save($data);
-            session()->setFlashdata('pesan', 'Data berhasil ditambah');
-            return redirect()->to(site_url('rkakl/detail/' . $this->request->getPost('id_rkakl')));
+        if (! $this->validate($rules)) {
+            return redirect()->to(base_url('rkakl/detail/' . $parentId))->withInput()->with('errors', $this->validator->getErrors());
         }
-    }
 
-    public function ubah()
-    {
-        $validation = \Config\Services::validation();
-        $id = $this->request->getPost('id');
-        if (!$this->validate([
-            /* 'dipa' => [
-                'rules' => "required|is_unique[rkakl_detail.dipa,id,$id]",
-                'errors' => [
-                    'required' => 'Dipa tidak boleh kosong',
-                    'is_unique' => 'Data sudah pernah dibuat'
-                ]
-            ], */
-            'dipa' => [
-                'rules' => "required",
-                'errors' => [
-                    'required' => 'Dipa tidak boleh kosong',
-                    'is_unique' => 'Data sudah pernah dibuat'
-                ]
-            ],
-            'laporan' => [
-                'rules' => 'required',
-                'errors' => [
-                    'required' => 'Laporan tidak boleh kosong'
-                ]
-            ]
-        ])) {
-            $errors = $validation->getErrors();
-            session()->setFlashdata('errors', $errors);
-            return redirect()->to(site_url('rkakl/detail/' . $this->request->getPost('id_rkakl')));
-        } else {
-            $data = [
-                'id' => $this->request->getPost('id'),
-                'id_rkakl' => $this->request->getPost('id_rkakl'),
-                'dipa' => $this->request->getPost('dipa'),
-                'laporan' => $this->request->getPost('laporan')
-            ];
-            $this->modelRkaklDetail->save($data);
-            session()->setFlashdata('pesan', 'Data berhasil diubah');
-            return redirect()->to(site_url('rkakl/detail/' . $this->request->getPost('id_rkakl')));
+        $dipa = (string) $this->request->getPost('dipa');
+        if ($this->detailModel->existsDipa($parentId, $dipa, $id)) {
+            return redirect()->to(base_url('rkakl/detail/' . $parentId))->withInput()->with('error', "Dokumen RKA-KL DIPA {$dipa} untuk tahun ini sudah ada.");
         }
+
+        $safeUrl = $this->validateExternalUrl((string) $this->request->getPost('laporan'));
+        if ($safeUrl === null) {
+            return redirect()->to(base_url('rkakl/detail/' . $parentId))->withInput()->with('error', 'Tautan harus berupa URL http:// atau https:// yang valid.');
+        }
+
+        $this->detailModel->update($id, ['dipa' => $dipa, 'laporan' => $safeUrl]);
+
+        return redirect()->to(base_url('rkakl/detail/' . $parentId))->with('success', 'Dokumen RKA-KL berhasil diperbarui.');
     }
 
-    public function hapus($id)
+    public function hapus(int $id): RedirectResponse
     {
-        $this->modelRkaklDetail->delete($id);
-        return redirect()->to(site_url('rkakl'));
+        $existing = $this->detailModel->find($id);
+        if ($existing === null) {
+            return redirect()->to(base_url('rkakl'))->with('error', 'Detail RKA-KL tidak ditemukan.');
+        }
+
+        $parentId = (int) $existing['id_rkakl'];
+        $this->detailModel->delete($id);
+
+        return redirect()->to(base_url('rkakl/detail/' . $parentId))->with('success', 'Dokumen RKA-KL berhasil dihapus.');
     }
 }

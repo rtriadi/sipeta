@@ -1,194 +1,97 @@
 <?= $this->extend('layout/v_template') ?>
-<?= $this->section('contents') ?>
-<section class="content-header">
-    <h1>
-        <?= $child ?>
-        <small></small>
-    </h1>
-    <ol class="breadcrumb">
-        <li><a href="<?= site_url('/home') ?>"><i class="fa fa-home"></i> Home</a></li>
-        <li><a href="#"><?= $parent ?></a></li>
-        <li class="active"><?= $child ?></li>
-    </ol>
-</section>
-<section class="content">
-    <div class="box">
-        <div class="box-header">
-            <h3 class="box-title">Data <?= $child ?></h3>
-            <button type="button" class="btn btn-sm btn-success pull-right" data-toggle="modal" data-target="#upload"><i class="fa fa-upload"></i> Upload</button>
-            <div class="modal fade" id="upload" tabindex="-1" role="dialog">
-                <div class="modal-dialog" role="document">
-                    <div class="modal-content">
-                        <div class="modal-body">
-                            <form action="<?= site_url('/keuanganperkara/importExcel') ?>" method="post" enctype="multipart/form-data">
-                                <h4 class="sub-title">Form Upload <?= $child ?></h4>
-                                <?= csrf_field() ?>
-                                <div class="form-group row">
-                                    <div class="col-sm-12">
-                                        <label class="col-form-label">File Excel</label>
-                                    </div>
-                                    <div class="col-sm-12">
-                                        <input type="file" class="form-control" name="fileexcel" required>
-                                        <a href="<?= site_url('/uploads/format_excel/format_keuangan_perkara.xlsx') ?>" class="pull-right"><b>download contoh format excel</b></a>
-                                    </div>
-                                </div>
-                                <div class="form-group row">
-                                    <div class="col-sm-12">
-                                        <button type="submit" class="btn btn-sm btn-block btn-success"><i class="fa fa-save"></i> Simpan</button>
-                                    </div>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="box-body table-responsive">
-            <?php if (session()->getFlashdata('pesan')) : ?>
-                <div class="alert alert-success" role="alert">
-                    <?= session()->getFlashdata('pesan') ?>
-                </div>
-            <?php elseif (session()->getFlashdata('errors')) : ?>
-                <div class="alert alert-danger" role="alert">
-                    <?= session()->getFlashdata('errors')['fileexcel'] ?>
-                </div>
-            <?php endif ?>
-            <table id="dataTable" class="table table-bordered table-striped">
-                <thead>
+
+<?= $this->section('content') ?>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <nav aria-label="Breadcrumb">
+            <ol class="breadcrumb small mb-1">
+                <li class="breadcrumb-item text-secondary-readable"><?= esc($parent) ?></li>
+                <li class="breadcrumb-item active" aria-current="page"><?= esc($child) ?></li>
+            </ol>
+        </nav>
+        <h1 class="h3 fw-bold mb-1"><?= esc($child) ?></h1>
+        <p class="small text-secondary-readable mb-0">Impor rincian transaksi keuangan perkara dari template Excel (.xls / .xlsx).</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="<?= esc(base_url('uploads/format_excel/format_keuangan_perkara.xlsx'), 'attr') ?>" class="btn btn-outline-primary" download>
+            <i class="bi bi-file-earmark-excel" aria-hidden="true"></i> Unduh Format Excel
+        </a>
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modal-import-kp">
+            <i class="bi bi-upload" aria-hidden="true"></i> Impor Excel
+        </button>
+    </div>
+</div>
+
+<div class="sipeta-card overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-sipeta table-hover">
+            <thead>
+                <tr>
+                    <th scope="col">No</th>
+                    <th scope="col">Periode</th>
+                    <th scope="col" class="num-col">Saldo Awal</th>
+                    <th scope="col" class="num-col">Penerimaan</th>
+                    <th scope="col" class="num-col">Biaya Panggilan</th>
+                    <th scope="col" class="num-col">PNBP Pendaftaran</th>
+                    <th scope="col" class="num-col">Saldo Akhir</th>
+                    <th scope="col" class="text-end">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php if (empty($keuangan_perkara)) : ?>
                     <tr>
-                        <th width="5%">No</th>
-                        <th>Bulan/Tahun</th>
-                        <th>Saldo Awal</th>
-                        <th>Penerimaan</th>
-                        <th>Saldo Akhir</th>
-                        <th><i class="fa fa-cogs"></i></th>
+                        <td colspan="8" class="text-center py-4 text-secondary-readable">
+                            Belum ada data Keuangan Perkara. Gunakan tombol Impor Excel untuk menambahkan data.
+                        </td>
                     </tr>
-                </thead>
-                <tbody>
-                    <?php $no = 1;
-                    foreach ($keuangan_perkara as $key => $data) : ?>
+                <?php else : ?>
+                    <?php foreach ($keuangan_perkara as $idx => $row) : ?>
                         <tr>
-                            <td><?= $no++ ?></td>
-                            <td><?= $data['bulan'] . '/' . $data['tahun'] ?></td>
-                            <td><?= $data['saldo_awal'] ?></td>
-                            <td><?= $data['penerimaan'] ?></td>
-                            <td><?= $data['saldo_akhir'] ?></td>
-                            <td width="10%" align="center">
-                                <button type="button" class="btn btn-sm btn-info" data-toggle="modal" data-target="#detail-keuangan-perkara<?= $data['id'] ?>"><i class="fa fa-eye"></i> Detail</button>
+                            <td><?= $idx + 1 ?></td>
+                            <td class="fw-semibold"><?= esc($row['bulan'] . ' ' . $row['tahun']) ?></td>
+                            <td class="num-col"><?= esc(format_rupiah($row['saldo_awal'])) ?></td>
+                            <td class="num-col"><?= esc(format_rupiah($row['penerimaan'])) ?></td>
+                            <td class="num-col"><?= esc(format_rupiah($row['biaya_panggilan'])) ?></td>
+                            <td class="num-col"><?= esc(format_rupiah($row['pnbp_biaya_pendaftaran'])) ?></td>
+                            <td class="num-col fw-semibold"><?= esc(format_rupiah($row['saldo_akhir'])) ?></td>
+                            <td class="text-end">
+                                <button
+                                    type="button"
+                                    class="btn btn-sm btn-danger"
+                                    data-confirm-action="<?= esc(base_url('keuanganperkara/destroy/' . $row['id']), 'attr') ?>"
+                                    data-confirm-message="Hapus data Keuangan Perkara periode <?= esc($row['bulan'] . ' ' . $row['tahun'], 'attr') ?>?"
+                                >
+                                    <i class="bi bi-trash" aria-hidden="true"></i> Hapus
+                                </button>
                             </td>
                         </tr>
-                    <?php endforeach ?>
-                </tbody>
-            </table>
-        </div>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </tbody>
+        </table>
     </div>
-</section>
-<?php foreach ($keuangan_perkara as $key => $data) : ?>
-    <div class="modal fade" id="detail-keuangan-perkara<?= $data['id'] ?>" tabindex="-1" role="dialog">
-        <div class="modal-dialog" role="document">
-            <div class="modal-content">
-                <div class="modal-body table-responsive">
-                    <table class="table table-bordered">
-                        <thead>
-                            <th class="text-center">Uraian</th>
-                            <th colspan="2" class="text-center">Jumlah</th>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td>Saldo Awal</td>
-                                <td class="text-right"><?= $data['saldo_awal'] ?></td>
-                                <td></td>
-                            </tr>
-                            <tr>
-                                <td>Penerimaan</td>
-                                <td class="text-right"><?= $data['penerimaan'] ?></td>
-                                <td></td>
-                            </tr>
-                            <tr>
-                                <td>Biaya Proses/ATK/Pemberkasan*)</td>
-                                <td></td>
-                                <td class="text-right"><?= $data['biaya_proses_atk_pemberkasan'] ?></td>
-                            </tr>
-                            <tr>
-                                <td>Biaya Panggilan</td>
-                                <td></td>
-                                <td class="text-right"><?= $data['biaya_panggilan'] ?></td>
-                            </tr>
-                            <tr>
-                                <td>Biaya Penerjemah</td>
-                                <td></td>
-                                <td class="text-right"><?= $data['biaya_penerjemah'] ?></td>
-                            </tr>
-                            <tr>
-                                <td>Biaya Pemberitahuan</td>
-                                <td></td>
-                                <td class="text-right"><?= $data['biaya_pemberitahuan'] ?></td>
-                            </tr>
-                            <tr>
-                                <td>Biaya Sita</td>
-                                <td></td>
-                                <td class="text-right"><?= $data['biaya_sita'] ?></td>
-                            </tr>
-                            <tr>
-                                <td>Biaya Pemeriksaan Setempat</td>
-                                <td></td>
-                                <td class="text-right"><?= $data['biaya_pemeriksaan_setempat'] ?></td>
-                            </tr>
-                            <tr>
-                                <td>Biaya Sumpah</td>
-                                <td></td>
-                                <td class="text-right"><?= $data['biaya_sumpah'] ?></td>
-                            </tr>
-                            <tr>
-                                <td>Biaya Saksi Ahli</td>
-                                <td></td>
-                                <td class="text-right"><?= $data['biaya_saksi_ahli'] ?></td>
-                            </tr>
-                            <tr>
-                                <td>Biaya Pengiriman</td>
-                                <td></td>
-                                <td class="text-right"><?= $data['biaya_pengiriman'] ?></td>
-                            </tr>
-                            <tr>
-                                <td>Materai</td>
-                                <td></td>
-                                <td class="text-right"><?= $data['materai'] ?></td>
-                            </tr>
-                            <tr>
-                                <td>PNBP Biaya Pendaftaran</td>
-                                <td></td>
-                                <td class="text-right"><?= $data['pnbp_biaya_pendaftaran'] ?></td>
-                            </tr>
-                            <tr>
-                                <td>Redaksi</td>
-                                <td></td>
-                                <td class="text-right"><?= $data['redaksi'] ?></td>
-                            </tr>
-                            <tr>
-                                <td>PNBP Lain-lain</td>
-                                <td></td>
-                                <td class="text-right"><?= $data['pnbp_lain_lain'] ?></td>
-                            </tr>
-                            <tr>
-                                <td>Pengembalian Sisa Panjar</td>
-                                <td></td>
-                                <td class="text-right"><?= $data['pengembalian_sisa_panjar'] ?></td>
-                            </tr>
-                            <tr>
-                                <td>Biaya Lain-lain</td>
-                                <td></td>
-                                <td class="text-right"><?= $data['biaya_lain_lain'] ?></td>
-                            </tr>
-                            <tr>
-                                <td>Saldo Akhir</td>
-                                <td class="text-right"><?= $data['saldo_akhir'] ?></td>
-                                <td></td>
-                            </tr>
-                        </tbody>
-                    </table>
+</div>
+
+<div class="modal fade" id="modal-import-kp" tabindex="-1" aria-labelledby="modal-import-kp-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" action="<?= esc(base_url('keuanganperkara/importExcel'), 'attr') ?>" enctype="multipart/form-data">
+                <?= csrf_field() ?>
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="modal-import-kp-title">Impor Excel Keuangan Perkara</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup dialog"></button>
                 </div>
-            </div>
+                <div class="modal-body">
+                    <label for="kp-fileexcel" class="form-label">Pilih File Excel (.xls atau .xlsx)</label>
+                    <input type="file" id="kp-fileexcel" name="fileexcel" class="form-control" accept=".xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>
+                    <div class="form-text">Ukuran maksimal 2 MB. Periode bulan dan tahun yang sama akan diperbarui otomatis.</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary">Mulai Impor</button>
+                </div>
+            </form>
         </div>
     </div>
-<?php endforeach ?>
+</div>
 <?= $this->endSection() ?>

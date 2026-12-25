@@ -6,16 +6,14 @@ use CodeIgniter\Model;
 
 class PangkatGolModel extends Model
 {
-    protected $table = 'pangkat_gol';
-    protected $primaryKey = 'id';
+    protected $table         = 'pangkat_gol';
+    protected $primaryKey    = 'id';
+    protected $returnType    = 'array';
     protected $useTimestamps = true;
     protected $allowedFields = ['nama'];
 
-    public function get($id = false)
+    public function isInUse(int $id): bool
     {
-        if ($id == false) {
-            return $this->findAll();
-        }
-        return $this->where(['id' => $id])->first();
+        return $this->db->table('pengguna')->where('id_pangkat_gol', $id)->countAllResults() > 0;
     }
 }

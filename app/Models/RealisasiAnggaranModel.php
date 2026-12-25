@@ -2,108 +2,94 @@
 
 namespace App\Models;
 
-use CodeIgniter\Model;
-
-class RealisasiAnggaranModel extends Model
+class RealisasiAnggaranModel extends BaseDataTableModel
 {
-    public $db;
-    public $builder;
-    protected $table      = 'realisasi_anggaran';
-    protected $primaryKey = 'id';
-    protected $returnType    = 'array';
+    protected $table         = 'realisasi_anggaran';
     protected $allowedFields = ['bulan', 'tahun', 'satuan_kerja', 'k_l', 'unit_organisasi'];
-    protected $useTimestamps = true;
-    protected $createdField  = 'created_at';
-    protected $updatedField  = 'updated_at';
+    protected array $dtSearchable   = ['bulan', 'tahun', 'satuan_kerja', 'k_l', 'unit_organisasi'];
+    protected array $dtOrderable    = [null, 'bulan', 'tahun', 'satuan_kerja', 'k_l', 'unit_organisasi', null];
+    protected array $dtDefaultOrder = ['tahun' => 'DESC', 'id' => 'DESC'];
 
-    public function __construct()
+    public function deleteWithDetails(int $id): bool
     {
-        parent::__construct();
-        $this->db = \Config\Database::connect();
+        $this->db->transStart();
+        $this->db->table('realisasi_anggaran_detail')->where('id_realisasi_anggaran', $id)->delete();
+        $this->delete($id);
+        $this->db->transComplete();
+
+        return $this->db->transStatus();
     }
 
-    public function get($id = false)
+    /**
+     * Eager-load headers + detail rows + accurate weighted totals (eliminates N+1 queries inside views).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function findWithDetailsByPeriod(int $tahun, ?string $bulan = null): array
     {
-        if ($id == false) {
-            return $this->findAll();
-        } else {
-            return $this->where(['id' => $id])->first();
+        $builder = $this->where('tahun', (string) $tahun);
+        if ($bulan !== null && trim($bulan) !== '') {
+            $builder->where('bulan', trim($bulan));
         }
+        $parents = $builder->orderBy('id', 'ASC')->findAll();
+        if ($parents === []) {
+            return [];
+        }
+
+        $ids     = array_map(static fn (array $p): int => (int) $p['id'], $parents);
+        $details = $this->db->table('realisasi_anggaran_detail')
+            ->whereIn('id_realisasi_anggaran', $ids)
+            ->orderBy('id', 'ASC')
+            ->get()
+            ->getResultArray();
+
+        $grouped = [];
+        foreach ($details as $row) {
+            $grouped[(int) $row['id_realisasi_anggaran']][] = $row;
+        }
+
+        foreach ($parents as &$parent) {
+            $rows               = $grouped[(int) $parent['id']] ?? [];
+            $parent['details']  = $rows;
+            $parent['summary']  = self::computeSummary($rows);
+        }
+        unset($parent);
+
+        return $parents;
     }
 
-    public function cariData($bulan, $tahun)
+    /**
+     * Calculate accurate totals & weighted percentages (fixing the legacy arithmetic-mean bug).
+     *
+     * @param list<array<string, mixed>> $rows
+     * @return array<string, float>
+     */
+    public static function computeSummary(array $rows): array
     {
-        return $this->where(['bulan' => $bulan, 'tahun' => $tahun])->get();
-        /* return $this->db->table('realisasi_anggaran')
-        ->select('*')
-        ->join('realisasi_anggaran_detail', 'realisasi_anggaran_detail.id_realisasi_anggaran = realisasi_anggaran.id')
-        ->where(['realisasi_anggaran.bulan' => $bulan, 'realisasi_anggaran.tahun' => $tahun])
-        ->get()
-        ->getResultArray(); */
-    }
-    
-    public function checkAlreadyExist($bulan, $tahun, $satuan_kerja, $k_l, $unit_organisasi)
-    {
-        if(($satuan_kerja == NULL) && ($k_l == NULL) && ($unit_organisasi == NULL)) {
-            return $this->where(['bulan' => $bulan, 'tahun' => $tahun])->get();
-        } else {
-            return $this->where(['bulan' => $bulan, 'tahun' => $tahun, 'satuan_kerja' => $satuan_kerja, 'k_l' => $k_l, 'unit_organisasi' => $unit_organisasi])->get();
-        }
-    }
+        $pagu         = 0.0;
+        $sdBulanLalu  = 0.0;
+        $bulanIni     = 0.0;
+        $sdBulanIni   = 0.0;
+        $sisaDana     = 0.0;
 
-    protected function _get_datatables_query($table, $column_order, $column_search, $order)
-    {
-        $this->builder = $this->db->table($table);
-        $i = 0;
-        foreach ($column_search as $item) {
-            if ($_POST['search']['value']) {
-                if ($i === 0) {
-                    $this->builder->groupStart();
-                    $this->builder->like($item, $_POST['search']['value']);
-                } else {
-                    $this->builder->orLike($item, $_POST['search']['value']);
-                }
-                if (count($column_search) - 1 == $i)
-                    $this->builder->groupEnd();
-            }
-            $i++;
+        foreach ($rows as $r) {
+            $pagu        += parse_id_number($r['pagu_dipa'] ?? 0);
+            $sdBulanLalu += parse_id_number($r['realisasi_sd_bulan_lalu_rp'] ?? 0);
+            $bulanIni    += parse_id_number($r['realisasi_bulan_ini_rp'] ?? 0);
+            $sdBulanIni  += parse_id_number($r['realisasi_sd_bulan_ini_rp'] ?? 0);
+            $sisaDana    += parse_id_number($r['sisa_dana_sd_bulan_ini_rp'] ?? 0);
         }
-        if (isset($_POST['order'])) {
-            $this->builder->orderBy($column_order[$_POST['order']['0']['column']], $_POST['order']['0']['dir']);
-        } else if (isset($order)) {
-            $order = $order;
-            $this->builder->orderBy(key($order), $order[key($order)]);
-        }
-    }
 
-    public function get_datatables($table, $column_order, $column_search, $order, $data = '')
-    {
-        $this->_get_datatables_query($table, $column_order, $column_search, $order);
-        if ($_POST['length'] != -1)
-            $this->builder->limit($_POST['length'], $_POST['start']);
-        if ($data) {
-            $this->builder->where($data);
-        }
-        $query = $this->builder->get();
-        return $query->getResult();
-    }
-
-    public function count_filtered($table, $column_order, $column_search, $order, $data = '')
-    {
-        $this->_get_datatables_query($table, $column_order, $column_search, $order);
-        if ($data) {
-            $this->builder->where($data);
-        }
-        $this->builder->get();
-        return $this->builder->countAll();
-    }
-
-    public function count_all($table, $data = '')
-    {
-        if ($data) {
-            $this->builder->where($data);
-        }
-        $this->builder->from($table);
-        return $this->builder->countAll();
+        return [
+            'pagu_dipa'                      => $pagu,
+            'realisasi_sd_bulan_lalu_rp'     => $sdBulanLalu,
+            'realisasi_sd_bulan_lalu_persen' => $pagu > 0 ? round(($sdBulanLalu / $pagu) * 100, 2) : 0.0,
+            'realisasi_bulan_ini_rp'         => $bulanIni,
+            'realisasi_bulan_ini_persen'     => $pagu > 0 ? round(($bulanIni / $pagu) * 100, 2) : 0.0,
+            'realisasi_sd_bulan_ini_rp'      => $sdBulanIni,
+            'realisasi_sd_bulan_ini_persen'  => $pagu > 0 ? round(($sdBulanIni / $pagu) * 100, 2) : 0.0,
+            'sisa_dana_sd_bulan_ini_rp'      => $sisaDana,
+            'sisa_dana_sd_bulan_ini_persen'  => $pagu > 0 ? round(($sisaDana / $pagu) * 100, 2) : 0.0,
+        ];
     }
 }

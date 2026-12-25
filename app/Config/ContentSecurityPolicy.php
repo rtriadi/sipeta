@@ -1,48 +1,80 @@
-<?php namespace Config;
+<?php
+
+namespace Config;
 
 use CodeIgniter\Config\BaseConfig;
 
-/**
- * Class ContentSecurityPolicyConfig
- *
- * Stores the default settings for the ContentSecurityPolicy, if you
- * choose to use it. The values here will be read in and set as defaults
- * for the site. If needed, they can be overridden on a page-by-page basis.
- *
- * Suggested reference for explanations:
- *    https://www.html5rocks.com/en/tutorials/security/content-security-policy/
- *
- * @package Config
- */
 class ContentSecurityPolicy extends BaseConfig
 {
-	// broadbrush CSP management
+    public bool $reportOnly = false;
+    public ?string $reportURI = null;
+    public ?string $reportTo = null;
+    public bool $upgradeInsecureRequests = false;
 
-	public $reportOnly              = false; // default CSP report context
-	public $reportURI               = null; // URL to send violation reports to
-	public $upgradeInsecureRequests = false; // toggle for forcing https
+    /** @var list<string>|string|null */
+    public $defaultSrc = 'self';
 
-	// sources allowed; string or array of strings
-	// Note: once you set a policy to 'none', it cannot be further restricted
+    /** @var list<string>|string */
+    public $scriptSrc = ['self', 'https://cdn.jsdelivr.net'];
 
-	public $defaultSrc     = null; // will default to self if not over-ridden
-	public $scriptSrc      = 'self';
-	public $styleSrc       = 'self';
-	public $imageSrc       = 'self';
-	public $baseURI        = null;    // will default to self if not over-ridden
-	public $childSrc       = 'self';
-	public $connectSrc     = 'self';
-	public $fontSrc        = null;
-	public $formAction     = 'self';
-	public $frameAncestors = null;
-	public $mediaSrc       = null;
-	public $objectSrc      = 'self';
-	public $manifestSrc    = null;
+    /** @var list<string>|string */
+    public array|string $scriptSrcElem = ['self', 'https://cdn.jsdelivr.net'];
 
-	// mime types allowed; string or array of strings
-	public $pluginTypes = null;
+    /** @var list<string>|string */
+    public array|string $scriptSrcAttr = 'none';
 
-	// list of actions allowed; string or array of strings
-	public $sandbox = null;
+    /** @var list<string>|string */
+    public $styleSrc = ['self', 'https://cdn.jsdelivr.net', 'https://fonts.googleapis.com'];
 
+    /** @var list<string>|string */
+    public array|string $styleSrcElem = ['self', 'https://cdn.jsdelivr.net', 'https://fonts.googleapis.com'];
+
+    /** @var list<string>|string */
+    public array|string $styleSrcAttr = 'unsafe-inline';
+
+    /** @var list<string>|string */
+    public $imageSrc = ['self', 'data:', 'blob:'];
+
+    /** @var list<string>|string|null */
+    public $baseURI = 'self';
+
+    /** @var list<string>|string */
+    public $childSrc = 'self';
+
+    /** @var list<string>|string */
+    public $connectSrc = ['self', 'https://cdn.jsdelivr.net'];
+
+    /** @var list<string>|string */
+    public $fontSrc = ['self', 'https://cdn.jsdelivr.net', 'https://fonts.gstatic.com', 'data:'];
+
+    /** @var list<string>|string */
+    public $formAction = 'self';
+
+    /** @var list<string>|string|null */
+    public $frameAncestors = ['self', 'https://pa-gorontalo.go.id', 'https://www.pa-gorontalo.go.id'];
+
+    /** @var list<string>|string|null */
+    public $frameSrc = 'none';
+
+    /** @var list<string>|string|null */
+    public $mediaSrc = 'self';
+
+    /** @var list<string>|string */
+    public $objectSrc = 'none';
+
+    /** @var list<string>|string|null */
+    public $manifestSrc = 'self';
+
+    /** @var list<string>|string */
+    public array|string $workerSrc = 'none';
+
+    /** @var list<string>|string|null */
+    public $pluginTypes;
+
+    /** @var list<string>|string|null */
+    public $sandbox;
+
+    public string $styleNonceTag = '{csp-style-nonce}';
+    public string $scriptNonceTag = '{csp-script-nonce}';
+    public bool $autoNonce = true;
 }

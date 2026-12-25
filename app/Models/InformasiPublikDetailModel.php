@@ -6,19 +6,25 @@ use CodeIgniter\Model;
 
 class InformasiPublikDetailModel extends Model
 {
-    protected $table = 'informasi_publik_detail';
-    protected $primaryKey = 'id';
-    protected $returnType = 'array';
-    protected $allowedFields = ['id_informasi_publik', 'bulan', 'laporan'];
+    protected $table         = 'informasi_publik_detail';
+    protected $primaryKey    = 'id';
+    protected $returnType    = 'array';
     protected $useTimestamps = true;
-    protected $createdField  = 'created_at';
-    protected $updatedField  = 'updated_at';
+    protected $allowedFields = ['id_informasi_publik', 'bulan', 'laporan'];
 
-    public function get($id_informasi_publik)
+    /** @return list<array<string, mixed>> */
+    public function findByParent(int $parentId): array
     {
-        return $this->db->table('informasi_publik_detail')
-            ->where('id_informasi_publik', $id_informasi_publik)
-            ->get()
-            ->getResultArray();
+        return $this->where('id_informasi_publik', $parentId)->orderBy('id', 'ASC')->findAll();
+    }
+
+    public function existsMonth(int $parentId, string $bulan, ?int $excludeId = null): bool
+    {
+        $b = $this->where('id_informasi_publik', $parentId)->where('bulan', $bulan);
+        if ($excludeId !== null && $excludeId > 0) {
+            $b->where('id !=', $excludeId);
+        }
+
+        return $b->countAllResults() > 0;
     }
 }

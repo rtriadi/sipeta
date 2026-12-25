@@ -6,16 +6,14 @@ use CodeIgniter\Model;
 
 class JabatanModel extends Model
 {
-    protected $table = 'jabatan';
-    protected $primaryKey = 'id';
+    protected $table         = 'jabatan';
+    protected $primaryKey    = 'id';
+    protected $returnType    = 'array';
     protected $useTimestamps = true;
     protected $allowedFields = ['nama', 'level', 'kode'];
 
-    public function get($id = false)
+    public function isInUse(int $id): bool
     {
-        if ($id == false) {
-            return $this->findAll();
-        }
-        return $this->where(['id' => $id])->first();
+        return $this->db->table('pengguna')->where('id_jabatan', $id)->countAllResults() > 0;
     }
 }

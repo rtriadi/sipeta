@@ -2,105 +2,36 @@
 
 namespace App\Models;
 
-use CodeIgniter\Model;
-
-class DipaModel extends Model
+class DipaModel extends BaseDataTableModel
 {
-    public $db;
-    public $builder;
-    protected $table      = 'dipa';
-    protected $primaryKey = 'id';
-    protected $returnType    = 'array';
+    protected $table         = 'dipa';
     protected $allowedFields = ['tahun'];
-    protected $useTimestamps = true;
-    protected $createdField  = 'created_at';
-    protected $updatedField  = 'updated_at';
+    protected array $dtSearchable   = ['tahun'];
+    protected array $dtOrderable    = [null, 'tahun', null];
+    protected array $dtDefaultOrder = ['tahun' => 'DESC', 'id' => 'DESC'];
 
-    public function __construct()
+    public function deleteWithDetails(int $id): bool
     {
-        parent::__construct();
-        $this->db = \Config\Database::connect();
+        $this->db->transStart();
+        $this->db->table('dipa_detail')->where('id_dipa', $id)->delete();
+        $this->delete($id);
+        $this->db->transComplete();
+
+        return $this->db->transStatus();
     }
 
-    public function get($id = false)
+    /** @return list<array<string, mixed>> */
+    public function findDetailsByYear(int $tahun, ?string $dipa = null): array
     {
-        if ($id == false) {
-            return $this->findAll();
-        } else {
-            return $this->where(['id' => $id])->first();
-        }
-    }
+        $builder = $this->db->table('dipa_detail AS d')
+            ->select('d.id, d.id_dipa, p.tahun, d.dipa, d.laporan, d.created_at, d.updated_at')
+            ->join('dipa AS p', 'p.id = d.id_dipa', 'inner')
+            ->where('p.tahun', $tahun);
 
-    public function cariData($tahun)
-    {
-        $sql = $this->where(['tahun' => $tahun])->first();
-        if($sql) {
-            return $this->db->table('dipa_detail')
-                ->where(['id_dipa' => $sql['id']])
-                ->get()->getResultArray();
-        } else {
-            return null;
+        if ($dipa !== null && trim($dipa) !== '') {
+            $builder->where('d.dipa', trim($dipa));
         }
-    }
 
-    public function checkAlreadyExist($tahun)
-    {
-        return $this->where(['tahun' => $tahun - 1])->get();
-    }
-
-    protected function _get_datatables_query($table, $column_order, $column_search, $order)
-    {
-        $this->builder = $this->db->table($table);
-        $i = 0;
-        foreach ($column_search as $item) {
-            if ($_POST['search']['value']) {
-                if ($i === 0) {
-                    $this->builder->groupStart();
-                    $this->builder->like($item, $_POST['search']['value']);
-                } else {
-                    $this->builder->orLike($item, $_POST['search']['value']);
-                }
-                if (count($column_search) - 1 == $i)
-                    $this->builder->groupEnd();
-            }
-            $i++;
-        }
-        if (isset($_POST['order'])) {
-            $this->builder->orderBy($column_order[$_POST['order']['0']['column']], $_POST['order']['0']['dir']);
-        } else if (isset($order)) {
-            $order = $order;
-            $this->builder->orderBy(key($order), $order[key($order)]);
-        }
-    }
-
-    public function get_datatables($table, $column_order, $column_search, $order, $data = '')
-    {
-        $this->_get_datatables_query($table, $column_order, $column_search, $order);
-        if ($_POST['length'] != -1)
-            $this->builder->limit($_POST['length'], $_POST['start']);
-        if ($data) {
-            $this->builder->where($data);
-        }
-        $query = $this->builder->get();
-        return $query->getResult();
-    }
-
-    public function count_filtered($table, $column_order, $column_search, $order, $data = '')
-    {
-        $this->_get_datatables_query($table, $column_order, $column_search, $order);
-        if ($data) {
-            $this->builder->where($data);
-        }
-        $this->builder->get();
-        return $this->builder->countAll();
-    }
-
-    public function count_all($table, $data = '')
-    {
-        if ($data) {
-            $this->builder->where($data);
-        }
-        $this->builder->from($table);
-        return $this->builder->countAll();
+        return $builder->orderBy('d.dipa', 'ASC')->get()->getResultArray();
     }
 }

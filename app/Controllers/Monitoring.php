@@ -2,76 +2,46 @@
 
 namespace App\Controllers;
 
-use App\Models\HomeModel;
-use App\Models\LhkpnModel;
-use App\Models\CalkModel;
-use App\Models\DipaModel;
-use App\Models\NeracaModel;
-use App\Models\RkaklModel;
-use App\Models\TahunanModel;
-use App\Models\RealisasiAnggaranModel;
-use App\Models\AsetInventarisModel;
-use App\Models\InformasiPublikModel;
-use App\Models\PengaduanModel;
-use App\Models\LhkasnModel;
-use App\Models\RealisasiPnbpModel;
-use App\Models\BiayaPerkaraModel;
-use App\Models\KeuanganModel;
-use App\Models\LkjipModel;
+use App\Services\MonitoringService;
+use CodeIgniter\HTTP\ResponseInterface;
 
 class Monitoring extends BaseController
 {
-
-    function __construct()
+    public function index(): string
     {
-        $this->modelHome = new HomeModel();
-        $this->modelLhkpn = new LhkpnModel();
-        $this->modelCalk = new CalkModel();
-        $this->modelDipa = new DipaModel();
-        $this->modelNeraca = new NeracaModel();
-        $this->modelRkakl = new RkaklModel();
-        $this->modelTahunan = new TahunanModel();
-        $this->modelRealisasiAnggaran = new RealisasiAnggaranModel();
-        $this->modelAsetInventaris = new AsetInventarisModel();
-        $this->modelInformasiPublik = new InformasiPublikModel();
-        $this->modelPengaduan = new PengaduanModel();
-        $this->modelLhkasn = new LhkasnModel();
-        $this->modelBiayaPerkara = new BiayaPerkaraModel();
-        $this->modelRealisasiPnbp = new RealisasiPnbpModel();
-        $this->modelKeuangan = new KeuanganModel();
-        $this->modelLkjip = new LkjipModel();
+        $yearParam = trim((string) ($this->request->getGet('tahun') ?? ''));
+        $tahun     = ($yearParam !== '' && ctype_digit($yearParam)) ? (int) $yearParam : (int) date('Y');
+        if ($tahun < 2000 || $tahun > 2100) {
+            $tahun = (int) date('Y');
+        }
+
+        $summary = (new MonitoringService())->getCompleteness($tahun);
+
+        return view('administrator/v_monitoring', [
+            'title'   => 'Monitoring Kelengkapan Laporan - SIPETA',
+            'parent'  => 'Monitoring',
+            'child'   => 'Kelengkapan Laporan',
+            'tahun'   => $tahun,
+            'summary' => $summary,
+        ]);
     }
 
-    public function index()
+    public function cariData(?string $tahun = null): ResponseInterface
     {
-        $data = [
-            'parent' => 'Monitoring',
-            'child' => 'Monitoring',
-            'validation' => \Config\Services::validation(),
-            'js' => base_url('/assets/mycustomjs/monitoring.js')
-        ];
-        return view('administrator/v_monitoring', $data);
-    }
+        $raw = $tahun ?? (string) ($this->request->getGet('tahun') ?? date('Y'));
+        $yr  = ctype_digit(trim($raw)) ? (int) trim($raw) : (int) date('Y');
+        if ($yr < 2000 || $yr > 2100) {
+            return $this->response->setStatusCode(422)->setJSON([
+                'sukses' => false,
+                'pesan'  => 'Parameter tahun harus berupa 4 digit angka antara 2000 dan 2100.',
+            ]);
+        }
 
-    public function cariData($tahun)
-    {
-        /*  $tahun = $this->request->getPost('tahun'); */
-        $data = [
-            'lhkpn' => $this->modelLhkpn->cariData($tahun),
-            'calk' => $this->modelCalk->cariData($tahun),
-            'dipa' => $this->modelDipa->cariData($tahun),
-            'neraca' => $this->modelNeraca->cariData($tahun),
-            'rkakl' => $this->modelRkakl->cariData($tahun),
-            'tahunan' => $this->modelTahunan->cariData($tahun),
-            'realisasi_anggaran' => $this->modelRealisasiAnggaran->cariData(null, $tahun),
-            'aset_inventaris' => $this->modelAsetInventaris->cariData($tahun),
-            'informasi_publik' => $this->modelInformasiPublik->cariData($tahun),
-            'lhkasn' => $this->modelLhkasn->cariData($tahun),
-            'realisasi_pnbp' => $this->modelRealisasiPnbp->cariData(null, $tahun),
-            'biaya_perkara' => $this->modelBiayaPerkara->cariData($tahun),
-            'keuangan' => $this->modelKeuangan->cariData($tahun),
-            'lkjip' => $this->modelLkjip->cariData($tahun)
-        ];
-        return json_encode($data);
+        $summary = (new MonitoringService())->getCompleteness($yr);
+
+        return $this->response->setJSON([
+            'sukses' => true,
+            'data'   => $summary,
+        ]);
     }
 }

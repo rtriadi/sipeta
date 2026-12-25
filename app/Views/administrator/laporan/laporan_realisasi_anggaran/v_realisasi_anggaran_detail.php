@@ -1,181 +1,127 @@
 <?= $this->extend('layout/v_template') ?>
-<?= $this->section('contents') ?>
-<section class="content-header">
-    <h1>
-        <?= $child ?>
-        <small></small>
-    </h1>
-    <ol class="breadcrumb">
-        <li><a href="<?= site_url('/home') ?>"><i class="fa fa-home"></i> Home</a></li>
-        <li><a href="#"><?= $parent ?></a></li>
-        <li class="active"><?= $child ?></li>
-    </ol>
-</section>
-<section class="content">
-    <div class="box">
-        <div class="box-header">
-            <h3 class="box-title">Data <?= $child ?></h3>
-            <button type="button" class="btn btn-sm btn-success pull-right" data-toggle="modal" data-target="#upload"><i class="fa fa-upload"></i> Upload</button>
-            <button type="button" class="btn btn-sm btn-info pull-right" style="margin-right: 2px" data-toggle="modal" data-target="#detail-realisasi-anggaran"><i class="fa fa-eye"></i> Detail</button>
-            <div class="modal fade" id="upload" tabindex="-1" role="dialog">
-                <div class="modal-dialog" role="document">
-                    <div class="modal-content">
-                        <div class="modal-body">
-                            <form action="<?= site_url('/realisasianggaran/importExcel/' . $id_realisasi_anggaran) ?>" method="post" enctype="multipart/form-data">
-                                <h4 class="sub-title">Form Upload <?= $child ?></h4>
-                                <?= csrf_field() ?>
-                                <div class="form-group row">
-                                    <div class="col-sm-12">
-                                        <label class="col-form-label">File Excel</label>
-                                    </div>
-                                    <div class="col-sm-12">
-                                        <input type="file" class="form-control" name="fileexcel" required>
-                                        <a href="<?= site_url('/uploads/format_excel/format_realisasi_anggaran.xlsx') ?>" class="pull-right"><b>download contoh format excel</b></a>
-                                    </div>
-                                </div>
-                                <div class="form-group row">
-                                    <div class="col-sm-12">
-                                        <button type="submit" class="btn btn-sm btn-block btn-success"><i class="fa fa-save"></i> Simpan</button>
-                                    </div>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="box-body table-responsive">
-            <?php if (session()->getFlashdata('pesan')) : ?>
-                <div class="alert alert-success" role="alert">
-                    <?= session()->getFlashdata('pesan') ?>
-                </div>
-            <?php elseif (session()->getFlashdata('errors')) : ?>
-                <div class="alert alert-danger" role="alert">
-                    <?= session()->getFlashdata('errors')['fileexcel'] ?>
-                </div>
-            <?php endif ?>
-            <table id="dataTable" class="table table-bordered table-striped">
-                <thead>
+
+<?= $this->section('content') ?>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <nav aria-label="Breadcrumb">
+            <ol class="breadcrumb small mb-1">
+                <li class="breadcrumb-item"><a href="<?= esc(base_url('realisasianggaran'), 'attr') ?>">Realisasi Anggaran</a></li>
+                <li class="breadcrumb-item active" aria-current="page"><?= esc($parentRow['bulan'] . ' ' . $parentRow['tahun']) ?></li>
+            </ol>
+        </nav>
+        <h1 class="h3 fw-bold mb-1"><?= esc($child) ?></h1>
+        <p class="small text-secondary-readable mb-0">
+            <?= esc($parentRow['satuan_kerja']) ?> | <?= esc($parentRow['k_l']) ?> | <?= esc($parentRow['unit_organisasi']) ?>
+        </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="<?= esc(base_url('realisasianggaran'), 'attr') ?>" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left" aria-hidden="true"></i> Kembali
+        </a>
+        <a href="<?= esc(base_url('uploads/format_excel/format_realisasi_anggaran.xlsx'), 'attr') ?>" class="btn btn-outline-primary" download>
+            <i class="bi bi-file-earmark-excel" aria-hidden="true"></i> Format Excel
+        </a>
+        <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#modal-import-ra">
+            <i class="bi bi-upload" aria-hidden="true"></i> Impor Excel
+        </button>
+    </div>
+</div>
+
+<div class="sipeta-card overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-sipeta table-hover">
+            <thead>
+                <tr>
+                    <th scope="col">No</th>
+                    <th scope="col">Uraian Belanja</th>
+                    <th scope="col" class="num-col">Pagu DIPA (Rp)</th>
+                    <th scope="col" class="num-col">s.d. Bulan Lalu (Rp)</th>
+                    <th scope="col" class="num-col">%</th>
+                    <th scope="col" class="num-col">Bulan Ini (Rp)</th>
+                    <th scope="col" class="num-col">%</th>
+                    <th scope="col" class="num-col">s.d. Bulan Ini (Rp)</th>
+                    <th scope="col" class="num-col">%</th>
+                    <th scope="col" class="num-col">Sisa Dana (Rp)</th>
+                    <th scope="col" class="num-col">%</th>
+                    <th scope="col" class="text-end">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php if (empty($details)) : ?>
                     <tr>
-                        <th width="5%">No</th>
-                        <th>Uraian Belanja</th>
-                        <th>Pagu DIPA</th>
-                        <th width="5%"><i class="fa fa-cogs"></i></th>
+                        <td colspan="12" class="text-center py-4 text-secondary-readable">
+                            Belum ada rincian realisasi anggaran. Klik Impor Excel untuk mengunggah data.
+                        </td>
                     </tr>
-                </thead>
-                <tbody>
-                    <?php $no = 1;
-                    foreach ($row as $key => $data) : ?>
+                <?php else : ?>
+                    <?php foreach ($details as $idx => $r) : ?>
                         <tr>
-                            <td><?= $no++ ?></td>
-                            <td><?= $data['uraian_belanja'] ?></td>
-                            <td><?= $data['pagu_dipa'] ?></td>
-                            <td align="center">
-                                <a href="<?= site_url('/realisasianggaran/delete/' . $data['id']) ?>" class="btn btn-sm btn-danger" onclick="return confirm('Hapus data ini?')"><i class="fa fa-trash"></i> Hapus</a>
+                            <td><?= $idx + 1 ?></td>
+                            <td><?= esc($r['uraian_belanja']) ?></td>
+                            <td class="num-col"><?= esc(format_rupiah($r['pagu_dipa'])) ?></td>
+                            <td class="num-col"><?= esc(format_rupiah($r['realisasi_sd_bulan_lalu_rp'])) ?></td>
+                            <td class="num-col"><?= esc(format_rupiah($r['realisasi_sd_bulan_lalu_persen'])) ?>%</td>
+                            <td class="num-col"><?= esc(format_rupiah($r['realisasi_bulan_ini_rp'])) ?></td>
+                            <td class="num-col"><?= esc(format_rupiah($r['realisasi_bulan_ini_persen'])) ?>%</td>
+                            <td class="num-col"><?= esc(format_rupiah($r['realisasi_sd_bulan_ini_rp'])) ?></td>
+                            <td class="num-col"><?= esc(format_rupiah($r['realisasi_sd_bulan_ini_persen'])) ?>%</td>
+                            <td class="num-col"><?= esc(format_rupiah($r['sisa_dana_sd_bulan_ini_rp'])) ?></td>
+                            <td class="num-col"><?= esc(format_rupiah($r['sisa_dana_sd_bulan_ini_persen'])) ?>%</td>
+                            <td class="text-end">
+                                <button
+                                    type="button"
+                                    class="btn btn-sm btn-danger"
+                                    data-confirm-action="<?= esc(base_url('realisasianggaran/delete/' . $r['id']), 'attr') ?>"
+                                    data-confirm-message="Hapus baris belanja <?= esc($r['uraian_belanja'], 'attr') ?>?"
+                                >
+                                    <i class="bi bi-trash" aria-hidden="true"></i> Hapus
+                                </button>
                             </td>
                         </tr>
-                    <?php endforeach ?>
-                </tbody>
-            </table>
-        </div>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </tbody>
+            <?php if (! empty($details)) : ?>
+                <tfoot>
+                    <tr class="table-light fw-bold">
+                        <td colspan="2">Total (Persentase Terbobot)</td>
+                        <td class="num-col"><?= esc(format_rupiah($summary['pagu_dipa'] ?? 0)) ?></td>
+                        <td class="num-col"><?= esc(format_rupiah($summary['realisasi_sd_bulan_lalu_rp'] ?? 0)) ?></td>
+                        <td class="num-col"><?= esc(format_rupiah($summary['realisasi_sd_bulan_lalu_persen'] ?? 0)) ?>%</td>
+                        <td class="num-col"><?= esc(format_rupiah($summary['realisasi_bulan_ini_rp'] ?? 0)) ?></td>
+                        <td class="num-col"><?= esc(format_rupiah($summary['realisasi_bulan_ini_persen'] ?? 0)) ?>%</td>
+                        <td class="num-col"><?= esc(format_rupiah($summary['realisasi_sd_bulan_ini_rp'] ?? 0)) ?></td>
+                        <td class="num-col"><?= esc(format_rupiah($summary['realisasi_sd_bulan_ini_persen'] ?? 0)) ?>%</td>
+                        <td class="num-col"><?= esc(format_rupiah($summary['sisa_dana_sd_bulan_ini_rp'] ?? 0)) ?></td>
+                        <td class="num-col"><?= esc(format_rupiah($summary['sisa_dana_sd_bulan_ini_persen'] ?? 0)) ?>%</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            <?php endif; ?>
+        </table>
     </div>
-</section>
-<div class="modal fade" id="detail-realisasi-anggaran" tabindex="-1" role="dialog">
-    <div class="modal-dialog modal-lg" role="document">
+</div>
+
+<div class="modal fade" id="modal-import-ra" tabindex="-1" aria-labelledby="modal-import-ra-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-body table-responsive">
-                <table class="table table-bordered">
-                    <tr>
-                        <td width="15%">Satuan Kerja</td>
-                        <td>: <?= $realisasi_anggaran['satuan_kerja'] ?></td>
-                    </tr>
-                    <tr>
-                        <td>K/L</td>
-                        <td>: <?= $realisasi_anggaran['k_l'] ?></td>
-                    </tr>
-                    <tr>
-                        <td>Unit Organisasi</td>
-                        <td>: <?= $realisasi_anggaran['unit_organisasi'] ?></td>
-                    </tr>
-                </table>
-                <table class="table table-bordered">
-                    <thead>
-                        <tr>
-                            <th rowspan="2">No</th>
-                            <th rowspan="2">Uraian Belanja</th>
-                            <th rowspan="2">Pagu DIPA</th>
-                            <th colspan="2">Realisasi s.d Bulan Lalu</th>
-                            <th colspan="2">Realisasi Bulan lni</th>
-                            <th colspan="2">Realisasi s.d Bulan lni</th>
-                            <th colspan="2">Sisa Dana s.d Bulan lnl</th>
-                        </tr>
-                        <tr>
-                            <th>Rp.</th>
-                            <th>%</th>
-                            <th>Rp.</th>
-                            <th>%</th>
-                            <th>Rp.</th>
-                            <th>%</th>
-                            <th>Rp.</th>
-                            <th>%</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php
-                        $total_pagu_dipa = 0;
-                        $total_realisasi_sd_bulan_lalu_rp = 0;
-                        $total_realisasi_sd_bulan_lalu_persen = 0;
-                        $total_realisasi_bulan_ini_rp = 0;
-                        $total_realisasi_bulan_ini_persen = 0;
-                        $total_realisasi_sd_bulan_ini_rp = 0;
-                        $total_realisasi_sd_bulan_ini_persen = 0;
-                        $total_sisa_dana_sd_bulan_ini_rp = 0;
-                        $total_sisa_dana_sd_bulan_ini_persen = 0;
-                        ?>
-                        <?php $counter = 0;
-                        $number = 1;
-                        foreach ($row as $key => $data) : ?>
-                            <?php
-                            $counter++;
-                            $total_pagu_dipa += str_replace(',', '', $data['pagu_dipa']);
-                            $total_realisasi_sd_bulan_lalu_rp += str_replace(',', '', $data['realisasi_sd_bulan_lalu_rp']);
-                            $total_realisasi_sd_bulan_lalu_persen += number_format($data['realisasi_sd_bulan_lalu_persen'], 2);
-                            $total_realisasi_bulan_ini_rp += str_replace(',', '', $data['realisasi_bulan_ini_rp']);
-                            $total_realisasi_bulan_ini_persen += number_format($data['realisasi_bulan_ini_persen'], 2);
-                            $total_realisasi_sd_bulan_ini_rp += str_replace(',', '', $data['realisasi_sd_bulan_ini_rp']);
-                            $total_realisasi_sd_bulan_ini_persen += number_format($data['realisasi_sd_bulan_ini_persen'], 2);
-                            $total_sisa_dana_sd_bulan_ini_rp += str_replace(',', '', $data['sisa_dana_sd_bulan_ini_rp']);
-                            $total_sisa_dana_sd_bulan_ini_persen += number_format($data['sisa_dana_sd_bulan_ini_persen'], 2);
-                            ?>
-                            <tr>
-                                <td><?= $number++ ?></td>
-                                <td><?= $data['uraian_belanja'] ?></td>
-                                <td><?= $data['pagu_dipa'] ?></td>
-                                <td><?= $data['realisasi_sd_bulan_lalu_rp'] ?></td>
-                                <td><?= $data['realisasi_sd_bulan_lalu_persen'] ?></td>
-                                <td><?= $data['realisasi_bulan_ini_rp'] ?></td>
-                                <td><?= $data['realisasi_bulan_ini_persen'] ?></td>
-                                <td><?= $data['realisasi_sd_bulan_ini_rp'] ?></td>
-                                <td><?= $data['realisasi_sd_bulan_ini_persen'] ?></td>
-                                <td><?= $data['sisa_dana_sd_bulan_ini_rp'] ?></td>
-                                <td><?= $data['sisa_dana_sd_bulan_ini_persen'] ?></td>
-                            </tr>
-                        <?php endforeach ?>
-                        <tr>
-                            <th colspan="2">Total</th>
-                            <th><?= number_format($total_pagu_dipa, 2) ?></th>
-                            <th><?= number_format($total_realisasi_sd_bulan_lalu_rp, 2) ?></th>
-                            <th><?= number_format($total_realisasi_sd_bulan_lalu_persen) != 0 ? number_format($total_realisasi_sd_bulan_lalu_persen / $counter, 2) : '0.00' ?></th>
-                            <th><?= number_format($total_realisasi_bulan_ini_rp, 2) ?></th>
-                            <th><?= number_format($total_realisasi_bulan_ini_persen) != 0 ? number_format($total_realisasi_bulan_ini_persen / $counter, 2) : '0.00' ?></th>
-                            <th><?= number_format($total_realisasi_sd_bulan_ini_rp, 2) ?></th>
-                            <th><?= number_format($total_realisasi_sd_bulan_ini_persen) != 0 ? number_format($total_realisasi_sd_bulan_ini_persen / $counter, 2) : '0.00' ?></th>
-                            <th><?= number_format($total_sisa_dana_sd_bulan_ini_rp, 2) ?></th>
-                            <th><?= number_format($total_sisa_dana_sd_bulan_ini_persen) != 0 ? number_format($total_sisa_dana_sd_bulan_ini_persen / $counter, 2) : '0.00' ?></th>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+            <form method="post" action="<?= esc(base_url('realisasianggaran/importExcel'), 'attr') ?>" enctype="multipart/form-data">
+                <?= csrf_field() ?>
+                <input type="hidden" name="id_realisasi_anggaran" value="<?= esc((string) $parentRow['id'], 'attr') ?>">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="modal-import-ra-title">Impor Excel Realisasi Anggaran</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup dialog"></button>
+                </div>
+                <div class="modal-body">
+                    <label for="ra-fileexcel" class="form-label">Pilih File Excel (.xls atau .xlsx)</label>
+                    <input type="file" id="ra-fileexcel" name="fileexcel" class="form-control" accept=".xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>
+                    <div class="form-text">Impor baru akan menggantikan rincian sebelumnya pada periode ini secara aman agar tidak terjadi duplikasi.</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary">Mulai Impor</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>

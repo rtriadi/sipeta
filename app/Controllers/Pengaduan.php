@@ -2,236 +2,133 @@
 
 namespace App\Controllers;
 
-class Pengaduan extends BaseController
-{
+use App\Models\PengaduanModel;
+use CodeIgniter\HTTP\ResponseInterface;
 
-    public $model;
-    public $output = [
-        'sukses'    => false,
-        'pesan'     => '',
-        'data'      => []
-    ];
+class Pengaduan extends BaseAdminCrudController
+{
+    private PengaduanModel $model;
 
     public function __construct()
     {
-        $this->modelPengaduan = new \App\Models\PengaduanModel();
+        $this->model = new PengaduanModel();
     }
 
-    public function index()
+    public function index(): string
     {
-        $bulan = array(
-            1 => 'Januari',
-            2 => 'Februari',
-            3 => 'Maret',
-            4 => 'April',
-            5 => 'Mei',
-            6 => 'Juni',
-            7 => 'Juli',
-            8 => 'Agustus',
-            9 => 'September',
-            10 => 'Oktober',
-            11 => 'November',
-            12 => 'Desember'
-        );
-        $pecahkan = explode('-', date('Y-m-d'));
+        $tahun = (int) date('Y');
+        $bulan = sipeta_month_name((int) date('n'));
 
-        // variabel pecahkan 0 = tanggal
-        // variabel pecahkan 1 = bulan
-        // variabel pecahkan 2 = tahun
+        return view('administrator/laporan/laporan_pelayanan_pengaduan/v_pengaduan', [
+            'title'       => 'Pelayanan Pengaduan - SIPETA',
+            'parent'      => 'Perkara & Layanan Publik',
+            'child'       => 'Pelayanan Pengaduan',
+            'bulanNow'    => $bulan,
+            'tahunNow'    => $tahun,
+            'statusBulan' => $this->model->existsByPeriod('bulan', $bulan, (string) $tahun),
+            'months'      => sipeta_months(),
+        ]);
+    }
 
-        //return $pecahkan[2] . ' ' . $bulan[(int)$pecahkan[1]] . ' ' . $pecahkan[0];
-        $model = $this->modelPengaduan;
-        $check = $model->checkAlreadyExist($bulan[(int)$pecahkan[1]], $pecahkan[0]);
-        $counter = 0;
-        foreach ($check as $key => $value) {
-            $counter++;
+    public function show(): ResponseInterface
+    {
+        return $this->jsonTablePage($this->model->fetchTablePage($this->request));
+    }
+
+    public function store(): ResponseInterface
+    {
+        $rules = $this->validationRules();
+        if (! $this->validate($rules)) {
+            return $this->jsonFail('Periksa kembali isian formulir Anda.', $this->validator->getErrors(), 422);
         }
 
-        $data = [
-            'parent' => 'Laporan',
-            'child' => 'Laporan Pelayanan Pengaduan',
-            'js' => base_url('/assets/mycustomjs/pengaduan.js')
+        $bulan = (string) $this->request->getPost('bulan');
+        $tahun = (string) ((int) $this->request->getPost('tahun'));
+
+        if ($this->model->existsByPeriod('bulan', $bulan, $tahun)) {
+            return $this->jsonFail("Data pengaduan bulan {$bulan} tahun {$tahun} sudah tersedia.", [], 409);
+        }
+
+        $id = (int) $this->model->insert([
+            'bulan'                => $bulan,
+            'tahun'                => $tahun,
+            'jumlah_pengaduan'     => (int) $this->request->getPost('jumlah_pengaduan'),
+            'jumlah_tindak_lanjut' => (int) $this->request->getPost('jumlah_tindak_lanjut'),
+            'hakim'                => (int) $this->request->getPost('hakim'),
+            'non_hakim'            => (int) $this->request->getPost('non_hakim'),
+            'ket'                  => trim((string) ($this->request->getPost('ket') ?? '')),
+        ], true);
+
+        return $this->jsonOk('Data Pelayanan Pengaduan berhasil disimpan.', ['id' => $id], 201);
+    }
+
+    public function edit(): ResponseInterface
+    {
+        $id  = (int) ($this->request->getPost('id') ?? $this->request->getGet('id') ?? 0);
+        $row = $id > 0 ? $this->model->find($id) : null;
+        if ($row === null) {
+            return $this->jsonFail('Data tidak ditemukan.', [], 404);
+        }
+
+        return $this->jsonOk('Data ditemukan.', $row);
+    }
+
+    public function update(): ResponseInterface
+    {
+        $id = (int) $this->request->getPost('id');
+        if ($id <= 0 || $this->model->find($id) === null) {
+            return $this->jsonFail('Data tidak ditemukan.', [], 404);
+        }
+
+        if (! $this->validate($this->validationRules())) {
+            return $this->jsonFail('Periksa kembali isian formulir Anda.', $this->validator->getErrors(), 422);
+        }
+
+        $bulan = (string) $this->request->getPost('bulan');
+        $tahun = (string) ((int) $this->request->getPost('tahun'));
+
+        if ($this->model->existsByPeriod('bulan', $bulan, $tahun, $id)) {
+            return $this->jsonFail("Data pengaduan bulan {$bulan} tahun {$tahun} sudah tersedia.", [], 409);
+        }
+
+        $this->model->update($id, [
+            'bulan'                => $bulan,
+            'tahun'                => $tahun,
+            'jumlah_pengaduan'     => (int) $this->request->getPost('jumlah_pengaduan'),
+            'jumlah_tindak_lanjut' => (int) $this->request->getPost('jumlah_tindak_lanjut'),
+            'hakim'                => (int) $this->request->getPost('hakim'),
+            'non_hakim'            => (int) $this->request->getPost('non_hakim'),
+            'ket'                  => trim((string) ($this->request->getPost('ket') ?? '')),
+        ]);
+
+        return $this->jsonOk('Data Pelayanan Pengaduan berhasil diperbarui.');
+    }
+
+    public function destroy(): ResponseInterface
+    {
+        $id = (int) $this->request->getPost('id');
+        if ($id <= 0 || $this->model->find($id) === null) {
+            return $this->jsonFail('Data tidak ditemukan.', [], 404);
+        }
+
+        $this->model->delete($id);
+
+        return $this->jsonOk('Data Pelayanan Pengaduan berhasil dihapus.');
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    private function validationRules(): array
+    {
+        $monthsCsv = implode(',', sipeta_months());
+
+        return [
+            'bulan'                => ['label' => 'Bulan', 'rules' => ['required', "in_list[{$monthsCsv}]"]],
+            'tahun'                => ['label' => 'Tahun', 'rules' => ['required', 'integer', 'greater_than_equal_to[2000]', 'less_than_equal_to[2100]']],
+            'jumlah_pengaduan'     => ['label' => 'Jumlah Pengaduan', 'rules' => ['required', 'integer', 'greater_than_equal_to[0]']],
+            'jumlah_tindak_lanjut' => ['label' => 'Jumlah Tindak Lanjut', 'rules' => ['required', 'integer', 'greater_than_equal_to[0]']],
+            'hakim'                => ['label' => 'Terlapor Hakim', 'rules' => ['required', 'integer', 'greater_than_equal_to[0]']],
+            'non_hakim'            => ['label' => 'Terlapor Non-Hakim', 'rules' => ['required', 'integer', 'greater_than_equal_to[0]']],
+            'ket'                  => ['label' => 'Keterangan', 'rules' => ['permit_empty', 'string', 'max_length[1000]']],
         ];
-        if ($counter > 0) {
-            $data['callout'] = 'callout-info';
-            $data['description'] = 'Data di input secara berkala setiap bulan.';
-        } else {
-            $data['callout'] = 'callout-danger';
-            $data['description'] = 'Belum ada data Informasi Pengaduan untuk bulan ini';
-        }
-        return view('administrator/laporan/laporan_pelayanan_pengaduan/v_pengaduan', $data);
-    }
-
-    public function store()
-    {
-        /* if ($this->validate([
-            'bulan' => [
-                'label' => 'Bulan',
-                'rules' => 'required',
-                'errors' => [
-                    'required' => '{field} belum diisi',
-                ]
-            ],
-            'tahun' => [
-                'label' => 'Tahun',
-                'rules' => 'required',
-                'errors' => [
-                    'required' => '{field} belum diisi',
-                ]
-            ],
-            'jumlah_pengaduan' => [
-                'label' => 'Jumlah Pengaduan',
-                'rules' => 'required',
-                'errors' => [
-                    'required' => '{field} belum diisi',
-                ]
-            ],
-            'jumlah_tindak_lanjut' => [
-                'label' => 'Jumlah Tindak Lanjut',
-                'rules' => 'required',
-                'errors' => [
-                    'required' => '{field} belum diisi',
-                ]
-            ],
-            'hakim' => [
-                'label' => 'Hakim',
-                'rules' => 'required',
-                'errors' => [
-                    'required' => '{field} belum diisi',
-                ]
-            ],
-            'non_hakim' => [
-                'label' => 'Non-Hakim',
-                'rules' => 'required',
-                'errors' => [
-                    'required' => '{field} belum diisi',
-                ]
-            ],
-            'ket' => [
-                'label' => 'Keterangan',
-                'rules' => 'required',
-                'errors' => [
-                    'required' => '{field} belum diisi',
-                ]
-            ],
-        ])) { */
-        $model = $this->modelPengaduan;
-        $check = $model->checkAlreadyExist($this->request->getPost('bulan'), $this->request->getPost('tahun'));
-        if ($this->request->isAJAX()) {
-            $counter = 0;
-            foreach ($check as $key => $value) {
-                $counter++;
-            }
-            if ($counter > 0) {
-                $this->output['sukses'] = false;
-                $this->output['pesan']  = 'Data ditemukan';
-                echo json_encode($this->output);
-            } else {
-                $data = [
-                    'bulan' => $this->request->getPost('bulan'),
-                    'tahun' => $this->request->getPost('tahun'),
-                    'jumlah_pengaduan' => $this->request->getPost('jumlah_pengaduan'),
-                    'jumlah_tindak_lanjut' => $this->request->getPost('jumlah_tindak_lanjut'),
-                    'hakim' => $this->request->getPost('hakim'),
-                    'non_hakim' => $this->request->getPost('non_hakim'),
-                    'ket' => $this->request->getPost('ket')
-                ];
-                $simpan = $model->save($data);
-                if ($simpan) {
-                    $this->output['sukses'] = true;
-                    $this->output['pesan']  = 'Data distore';
-                }
-                echo json_encode($this->output);
-            }
-        }
-        /* } else {
-            echo json_encode('');
-        } */
-    }
-
-    public function edit()
-    {
-        $model = $this->modelPengaduan;
-        if ($this->request->isAJAX()) {
-            $id = $this->request->getVar('id');
-            $result = $model->get($id);
-            if ($result) {
-                $this->output['sukses'] = true;
-                $this->output['pesan']  = 'Data ditemukan';
-                $this->output['data']   = $result;
-            }
-            echo json_encode($this->output);
-        }
-    }
-
-    public function update()
-    {
-        $model = $this->modelPengaduan;
-        if ($this->request->isAJAX()) {
-            $data = [
-                'id' => $this->request->getVar('id'),
-                /* 'bulan' => $this->request->getPost('bulan'),
-                'tahun' => $this->request->getPost('tahun'), */
-                'jumlah_pengaduan' => $this->request->getPost('jumlah_pengaduan'),
-                'jumlah_tindak_lanjut' => $this->request->getPost('jumlah_tindak_lanjut'),
-                'hakim' => $this->request->getPost('hakim'),
-                'non_hakim' => $this->request->getPost('non_hakim'),
-                'ket' => $this->request->getPost('ket')
-            ];
-            $simpan = $model->save($data);
-            if ($simpan) {
-                $this->output['sukses'] = true;
-                $this->output['pesan']  = 'Data diupdate';
-            }
-            echo json_encode($this->output);
-        }
-    }
-
-    public function destroy()
-    {
-        $model = $this->modelPengaduan;
-        if ($this->request->isAJAX()) {
-            $id = $this->request->getVar('id');
-            $hapus = $model->delete($id);
-            if ($hapus) {
-                $this->output['sukses'] = true;
-                $this->output['pesan']  = 'Data telah dihapus';
-            }
-            echo json_encode($this->output);
-        }
-    }
-
-    public function show()
-    {
-        $model = $this->modelPengaduan;
-        $where = ['id !=' => 0];
-        $column_order   = array('', 'bulan', 'tahun', 'jumlah_pengaduan', 'jumlah_tindak_lanjut', 'hakim', 'non_hakim', 'ket');
-        $column_search  = array('bulan', 'tahun', 'jumlah_pengaduan', 'jumlah_tindak_lanjut', 'hakim', 'non_hakim', 'ket');
-        $order = array('id' => 'DESC');
-        $list = $model->get_datatables('pengaduan', $column_order, $column_search, $order, $where);
-        $data = array();
-        $no = $_POST['start'];
-        foreach ($list as $lists) {
-            $no++;
-            $row    = array();
-            $row[]  = $no;
-            $row[]  = $lists->bulan;
-            $row[]  = $lists->tahun;
-            $row[]  = $lists->jumlah_pengaduan;
-            $row[]  = $lists->jumlah_tindak_lanjut;
-            $row[]  = $lists->hakim;
-            $row[]  = $lists->non_hakim;
-            $row[]  = $lists->ket;
-            $row[]  = "<button type='button' class='btn btn-sm btn-warning' onclick='edit(" . $lists->id . ")'><i class='fa fa-pencil'></i> Edit</button> <button type='button' class='btn btn-sm btn-danger' onclick='hapus(" . $lists->id . ")'><i class='fa fa-trash'></i> Hapus</button>";
-
-            $data[] = $row;
-        }
-        $output = array(
-            "draw" => $_POST['draw'],
-            "recordsTotal" => $model->count_all('pengaduan', $where),
-            "recordsFiltered" => $model->count_filtered('pengaduan', $column_order, $column_search, $order, $where),
-            "data" => $data,
-        );
-        echo json_encode($output);
     }
 }

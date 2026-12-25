@@ -2,244 +2,121 @@
 
 namespace App\Controllers;
 
-class Dipa extends BaseController
+use App\Models\BaseDataTableModel;
+use App\Models\DipaDetailModel;
+use App\Models\DipaModel;
+use CodeIgniter\HTTP\RedirectResponse;
+
+class Dipa extends BaseYearlyParentController
 {
-    public $model;
-    public $output = [
-        'sukses'    => false,
-        'pesan'     => '',
-        'data'      => []
-    ];
+    private DipaModel $model;
+    private DipaDetailModel $detailModel;
 
     public function __construct()
     {
-        $this->modelDipa = new \App\Models\DipaModel();
-        $this->modelDipaDetail = new \App\Models\DipaDetailModel();
+        $this->model       = new DipaModel();
+        $this->detailModel = new DipaDetailModel();
     }
 
-    public function index()
+    protected function parentModel(): BaseDataTableModel { return $this->model; }
+    protected function deleteParentWithChildren(int $id): bool { return $this->model->deleteWithDetails($id); }
+    protected function parentTable(): string { return 'dipa'; }
+    protected function parentTitle(): string { return 'DIPA'; }
+    protected function parentGroup(): string { return 'Keuangan & Anggaran'; }
+    protected function parentRoute(): string { return 'dipa'; }
+    protected function parentDescription(): string { return 'Kelola periode tahun dan tautan dokumen DIPA 01 & DIPA 04.'; }
+
+    public function detail(int $id): string|RedirectResponse
     {
-        $model = $this->modelDipa;
-        $check = $model->checkAlreadyExist(date('Y'));
-        $counter = 0;
-        foreach ($check as $key => $value) {
-            $counter++;
+        $parent = $this->model->find($id);
+        if ($parent === null) {
+            return redirect()->to(base_url('dipa'))->with('error', 'Data DIPA tidak ditemukan.');
         }
 
-        $data = [
-            'parent' => 'Laporan',
-            'child' => 'DIPA',
-            'js' => base_url('/assets/mycustomjs/dipa.js')
+        return view('administrator/crud/v_dipa_link_detail', [
+            'title'       => 'Detail DIPA Tahun ' . $parent['tahun'] . ' - SIPETA',
+            'parent'      => 'Keuangan & Anggaran',
+            'child'       => 'Detail DIPA Tahun ' . $parent['tahun'],
+            'route'       => 'dipa',
+            'label'       => 'DIPA',
+            'parentRow'   => $parent,
+            'fkField'     => 'id_dipa',
+            'details'     => $this->detailModel->findByParent($id),
+        ]);
+    }
+
+    public function tambah(): RedirectResponse
+    {
+        $parentId = (int) $this->request->getPost('id_dipa');
+        if ($parentId <= 0 || $this->model->find($parentId) === null) {
+            return redirect()->to(base_url('dipa'))->with('error', 'Periode DIPA tidak ditemukan.');
+        }
+
+        $rules = [
+            'dipa'    => ['label' => 'Kode DIPA', 'rules' => ['required', 'in_list[01,04]']],
+            'laporan' => ['label' => 'Tautan Dokumen', 'rules' => ['required', 'string', 'max_length[255]']],
         ];
-        if ($counter > 0) {
-            $data['callout'] = 'callout-info';
-            $data['description'] = 'Data di input secara berkala setiap tahun.';
-        } else {
-            $data['callout'] = 'callout-danger';
-            $data['description'] = 'Belum ada data Informasi DIPA untuk Tahun ' . (date('Y') - 1);
+        if (! $this->validate($rules)) {
+            return redirect()->to(base_url('dipa/detail/' . $parentId))->withInput()->with('errors', $this->validator->getErrors());
         }
-        return view('administrator/laporan/dipa/v_dipa', $data);
+
+        $dipa = (string) $this->request->getPost('dipa');
+        if ($this->detailModel->existsDipa($parentId, $dipa)) {
+            return redirect()->to(base_url('dipa/detail/' . $parentId))->withInput()->with('error', "Dokumen DIPA {$dipa} untuk tahun ini sudah ada.");
+        }
+
+        $safeUrl = $this->validateExternalUrl((string) $this->request->getPost('laporan'));
+        if ($safeUrl === null) {
+            return redirect()->to(base_url('dipa/detail/' . $parentId))->withInput()->with('error', 'Tautan harus berupa URL http:// atau https:// yang valid.');
+        }
+
+        $this->detailModel->insert(['id_dipa' => $parentId, 'dipa' => $dipa, 'laporan' => $safeUrl]);
+
+        return redirect()->to(base_url('dipa/detail/' . $parentId))->with('success', 'Dokumen DIPA berhasil ditambahkan.');
     }
 
-    public function store()
+    public function ubah(): RedirectResponse
     {
-        $model = $this->modelDipa;
-        $check = $model->checkAlreadyExist($this->request->getPost('tahun') + 1);
-        if ($this->request->isAJAX()) {
-            $counter = 0;
-            foreach ($check as $key => $value) {
-                $counter++;
-            }
-            if ($counter > 0) {
-                $this->output['sukses'] = false;
-                $this->output['pesan']  = 'Data ditemukan';
-                echo json_encode($this->output);
-            } else {
-                $data = [
-                    'tahun' => $this->request->getPost('tahun')
-                ];
-                $simpan = $model->save($data);
-                if ($simpan) {
-                    $this->output['sukses'] = true;
-                    $this->output['pesan']  = 'Data distore';
-                }
-                echo json_encode($this->output);
-            }
+        $id       = (int) $this->request->getPost('id');
+        $existing = $id > 0 ? $this->detailModel->find($id) : null;
+        if ($existing === null) {
+            return redirect()->to(base_url('dipa'))->with('error', 'Detail DIPA tidak ditemukan.');
         }
-    }
 
-    public function edit()
-    {
-        $model = $this->modelDipa;
-        if ($this->request->isAJAX()) {
-            $id = $this->request->getVar('id');
-            $result = $model->get($id);
-            if ($result) {
-                $this->output['sukses'] = true;
-                $this->output['pesan']  = 'Data ditemukan';
-                $this->output['data']   = $result;
-            }
-            echo json_encode($this->output);
-        }
-    }
-
-    public function update()
-    {
-        $model = $this->modelDipa;
-        if ($this->request->isAJAX()) {
-            $data = [
-                'id' => $this->request->getVar('id'),
-                /* 'tahun' => $this->request->getPost('tahun'), */
-            ];
-            $simpan = $model->save($data);
-            if ($simpan) {
-                $this->output['sukses'] = true;
-                $this->output['pesan']  = 'Data diupdate';
-            }
-            echo json_encode($this->output);
-        }
-    }
-
-    public function destroy()
-    {
-        $model = $this->modelDipa;
-        if ($this->request->isAJAX()) {
-            $id = $this->request->getVar('id');
-            $hapus = $model->delete($id);
-            if ($hapus) {
-                $this->output['sukses'] = true;
-                $this->output['pesan']  = 'Data telah dihapus';
-            }
-            echo json_encode($this->output);
-        }
-    }
-
-    public function show()
-    {
-        $model = $this->modelDipa;
-        $where = ['id !=' => 0];
-        $column_order   = array('', 'tahun');
-        $column_search  = array('tahun');
-        $order = array('tahun' => 'DESC');
-        $list = $model->get_datatables('dipa', $column_order, $column_search, $order, $where);
-        $data = array();
-        $no = $_POST['start'];
-        foreach ($list as $lists) {
-            $no++;
-            $row    = array();
-            $row[]  = $no;
-            $row[]  = $lists->tahun;
-            $row[]  = "<button type='button' class='btn btn-sm btn-info' onclick='detail(" . $lists->id . ")'><i class='fa fa-eye'></i> Detail</button> <button type='button' class='btn btn-sm btn-warning' onclick='edit(" . $lists->id . ")'><i class='fa fa-pencil'></i> Edit</button> <button type='button' class='btn btn-sm btn-danger' onclick='hapus(" . $lists->id . ")'><i class='fa fa-trash'></i> Hapus</button>";
-
-            $data[] = $row;
-        }
-        $output = array(
-            "draw" => $_POST['draw'],
-            "recordsTotal" => $model->count_all('dipa', $where),
-            "recordsFiltered" => $model->count_filtered('dipa', $column_order, $column_search, $order, $where),
-            "data" => $data,
-        );
-        echo json_encode($output);
-    }
-
-    public function detail($id_dipa)
-    {
-        $data = [
-            'parent' => 'Laporan',
-            'child' => 'DIPA',
-            'js' => base_url('/assets/mycustomjs/dipa.js'),
-            'id_dipa' => $id_dipa,
-            'dipa' => $this->modelDipa->get($id_dipa),
-            'row' => $this->modelDipaDetail->get($id_dipa)
+        $parentId = (int) $existing['id_dipa'];
+        $rules    = [
+            'dipa'    => ['label' => 'Kode DIPA', 'rules' => ['required', 'in_list[01,04]']],
+            'laporan' => ['label' => 'Tautan Dokumen', 'rules' => ['required', 'string', 'max_length[255]']],
         ];
-        return view('administrator/laporan/dipa/v_dipa_detail', $data);
-    }
-
-    public function tambah()
-    {
-        $validation = \Config\Services::validation();
-        if (!$this->validate([
-            /* 'dipa' => [
-                'rules' => "required|is_unique[dipa_detail.dipa]",
-                'errors' => [
-                    'required' => 'Dipa tidak boleh kosong',
-                    'is_unique' => 'Data sudah pernah dibuat'
-                ]
-            ], */
-            'dipa' => [
-                'rules' => "required",
-                'errors' => [
-                    'required' => 'Dipa tidak boleh kosong',
-                    'is_unique' => 'Data sudah pernah dibuat'
-                ]
-            ],
-            'laporan' => [
-                'rules' => 'required',
-                'errors' => [
-                    'required' => 'Laporan tidak boleh kosong'
-                ]
-            ]
-        ])) {
-            $errors = $validation->getErrors();
-            session()->setFlashdata('errors', $errors);
-            return redirect()->to(site_url('dipa/detail/' . $this->request->getPost('id_dipa')));
-        } else {
-            $data = [
-                'id_dipa' => $this->request->getPost('id_dipa'),
-                'dipa' => $this->request->getPost('dipa'),
-                'laporan' => $this->request->getPost('laporan')
-            ];
-            $this->modelDipaDetail->save($data);
-            session()->setFlashdata('pesan', 'Data berhasil ditambah');
-            return redirect()->to(site_url('dipa/detail/' . $this->request->getPost('id_dipa')));
+        if (! $this->validate($rules)) {
+            return redirect()->to(base_url('dipa/detail/' . $parentId))->withInput()->with('errors', $this->validator->getErrors());
         }
-    }
 
-    public function ubah()
-    {
-        $validation = \Config\Services::validation();
-        $id = $this->request->getPost('id');
-        if (!$this->validate([
-            /* 'dipa' => [
-                'rules' => "required|is_unique[dipa_detail.dipa,id,$id]",
-                'errors' => [
-                    'required' => 'Dipa tidak boleh kosong',
-                    'is_unique' => 'Data sudah pernah dibuat'
-                ]
-            ], */
-            'dipa' => [
-                'rules' => "required",
-                'errors' => [
-                    'required' => 'Dipa tidak boleh kosong',
-                    'is_unique' => 'Data sudah pernah dibuat'
-                ]
-            ],
-            'laporan' => [
-                'rules' => 'required',
-                'errors' => [
-                    'required' => 'Laporan tidak boleh kosong'
-                ]
-            ]
-        ])) {
-            $errors = $validation->getErrors();
-            session()->setFlashdata('errors', $errors);
-            return redirect()->to(site_url('dipa/detail/' . $this->request->getPost('id_dipa')));
-        } else {
-            $data = [
-                'id' => $this->request->getPost('id'),
-                'id_dipa' => $this->request->getPost('id_dipa'),
-                'dipa' => $this->request->getPost('dipa'),
-                'laporan' => $this->request->getPost('laporan')
-            ];
-            $this->modelDipaDetail->save($data);
-            session()->setFlashdata('pesan', 'Data berhasil diubah');
-            return redirect()->to(site_url('dipa/detail/' . $this->request->getPost('id_dipa')));
+        $dipa = (string) $this->request->getPost('dipa');
+        if ($this->detailModel->existsDipa($parentId, $dipa, $id)) {
+            return redirect()->to(base_url('dipa/detail/' . $parentId))->withInput()->with('error', "Dokumen DIPA {$dipa} untuk tahun ini sudah ada.");
         }
+
+        $safeUrl = $this->validateExternalUrl((string) $this->request->getPost('laporan'));
+        if ($safeUrl === null) {
+            return redirect()->to(base_url('dipa/detail/' . $parentId))->withInput()->with('error', 'Tautan harus berupa URL http:// atau https:// yang valid.');
+        }
+
+        $this->detailModel->update($id, ['dipa' => $dipa, 'laporan' => $safeUrl]);
+
+        return redirect()->to(base_url('dipa/detail/' . $parentId))->with('success', 'Dokumen DIPA berhasil diperbarui.');
     }
 
-    public function hapus($id)
+    public function hapus(int $id): RedirectResponse
     {
-        $this->modelDipaDetail->delete($id);
-        return redirect()->to(site_url('dipa'));
+        $existing = $this->detailModel->find($id);
+        if ($existing === null) {
+            return redirect()->to(base_url('dipa'))->with('error', 'Detail DIPA tidak ditemukan.');
+        }
+
+        $parentId = (int) $existing['id_dipa'];
+        $this->detailModel->delete($id);
+
+        return redirect()->to(base_url('dipa/detail/' . $parentId))->with('success', 'Dokumen DIPA berhasil dihapus.');
     }
 }

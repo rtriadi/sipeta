@@ -6,19 +6,25 @@ use CodeIgniter\Model;
 
 class DipaDetailModel extends Model
 {
-    protected $table = 'dipa_detail';
-    protected $primaryKey = 'id';
-    protected $returnType = 'array';
-    protected $allowedFields = ['id_dipa', 'dipa', 'laporan'];
+    protected $table         = 'dipa_detail';
+    protected $primaryKey    = 'id';
+    protected $returnType    = 'array';
     protected $useTimestamps = true;
-    protected $createdField  = 'created_at';
-    protected $updatedField  = 'updated_at';
+    protected $allowedFields = ['id_dipa', 'dipa', 'laporan'];
 
-    public function get($id_dipa)
+    /** @return list<array<string, mixed>> */
+    public function findByParent(int $parentId): array
     {
-        return $this->db->table('dipa_detail')
-            ->where('id_dipa', $id_dipa)
-            ->get()
-            ->getResultArray();
+        return $this->where('id_dipa', $parentId)->orderBy('dipa', 'ASC')->findAll();
+    }
+
+    public function existsDipa(int $parentId, string $dipa, ?int $excludeId = null): bool
+    {
+        $b = $this->where('id_dipa', $parentId)->where('dipa', $dipa);
+        if ($excludeId !== null && $excludeId > 0) {
+            $b->where('id !=', $excludeId);
+        }
+
+        return $b->countAllResults() > 0;
     }
 }

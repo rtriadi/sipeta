@@ -2,149 +2,129 @@
 
 namespace App\Controllers;
 
-class Keuangan extends BaseController
-{
+use App\Models\KeuanganModel;
+use CodeIgniter\HTTP\ResponseInterface;
 
-    public $model;
-    public $output = [
-        'sukses'    => false,
-        'pesan'     => '',
-        'data'      => []
-    ];
+class Keuangan extends BaseAdminCrudController
+{
+    private KeuanganModel $model;
 
     public function __construct()
     {
-        $this->modelKeuangan = new \App\Models\KeuanganModel();
+        $this->model = new KeuanganModel();
     }
 
-    public function index()
+    public function index(): string
     {
-        $model = $this->modelKeuangan;
-        $check = $model->checkAlreadyExist(date('m'), date('Y'));
-        $counter = 0;
-        foreach ($check as $key => $value) {
-            $counter++;
-        }
+        $tahun    = (int) date('Y');
+        $semester = (int) date('n') <= 6 ? 'Semester I' : 'Semester II';
 
-        $data = [
-            'parent' => '',
-            'child' => 'Laporan Keuangan',
-            'js' => base_url('/assets/mycustomjs/keuangan.js')
+        return view('administrator/laporan_keuangan/v_keuangan', [
+            'title'          => 'Laporan Keuangan - SIPETA',
+            'parent'         => 'Keuangan & Anggaran',
+            'child'          => 'Laporan Keuangan',
+            'semesterNow'    => $semester,
+            'tahunNow'       => $tahun,
+            'statusSemester' => $this->model->existsByPeriod('semester', $semester, $tahun),
+        ]);
+    }
+
+    public function show(): ResponseInterface
+    {
+        return $this->jsonTablePage($this->model->fetchTablePage($this->request));
+    }
+
+    public function store(): ResponseInterface
+    {
+        $rules = [
+            'semester' => ['label' => 'Semester', 'rules' => ['required', 'in_list[Semester I,Semester II]']],
+            'tahun'    => ['label' => 'Tahun', 'rules' => ['required', 'integer', 'greater_than_equal_to[2000]', 'less_than_equal_to[2100]']],
+            'laporan'  => ['label' => 'Tautan Dokumen', 'rules' => ['required', 'string', 'max_length[255]']],
         ];
-        if ($counter > 0) {
-            $data['callout'] = 'callout-info';
-            $data['description'] = 'Data di input secara berkala setiap bulan.';
-        } else {
-            $data['callout'] = 'callout-danger';
-            $data['description'] = 'Belum ada data Laporan Keuangan untuk bulan ini';
+
+        if (! $this->validate($rules)) {
+            return $this->jsonFail('Periksa kembali isian formulir Anda.', $this->validator->getErrors(), 422);
         }
-        return view('administrator/laporan_keuangan/v_keuangan', $data);
+
+        $semester = (string) $this->request->getPost('semester');
+        $tahun    = (int) $this->request->getPost('tahun');
+
+        if ($this->model->existsByPeriod('semester', $semester, $tahun)) {
+            return $this->jsonFail("Laporan Keuangan {$semester} tahun {$tahun} sudah tersedia.", [], 409);
+        }
+
+        $safeUrl = $this->validateExternalUrl((string) $this->request->getPost('laporan'));
+        if ($safeUrl === null) {
+            return $this->jsonFail('Tautan dokumen tidak valid.', ['laporan' => 'Tautan harus berupa URL http:// atau https:// yang valid.'], 422);
+        }
+
+        $id = (int) $this->model->insert([
+            'semester' => $semester,
+            'tahun'    => $tahun,
+            'laporan'  => $safeUrl,
+        ], true);
+
+        return $this->jsonOk('Data Laporan Keuangan berhasil disimpan.', ['id' => $id], 201);
     }
 
-    public function store()
+    public function edit(): ResponseInterface
     {
-        $model = $this->modelKeuangan;
-        $check = $model->checkAlreadyExist($this->request->getPost('semester'), $this->request->getPost('tahun'));
-        if ($this->request->isAJAX()) {
-            $counter = 0;
-            foreach ($check as $key => $value) {
-                $counter++;
-            }
-            if ($counter > 0) {
-                $this->output['sukses'] = false;
-                $this->output['pesan']  = 'Data ditemukan';
-                echo json_encode($this->output);
-            } else {
-                $data = [
-                    'semester' => $this->request->getPost('semester'),
-                    'tahun' => $this->request->getPost('tahun'),
-                    'laporan' => $this->request->getPost('laporan')
-                ];
-                $simpan = $model->save($data);
-                if ($simpan) {
-                    $this->output['sukses'] = true;
-                    $this->output['pesan']  = 'Data distore';
-                }
-                echo json_encode($this->output);
-            }
+        $id  = (int) ($this->request->getPost('id') ?? $this->request->getGet('id') ?? 0);
+        $row = $id > 0 ? $this->model->find($id) : null;
+        if ($row === null) {
+            return $this->jsonFail('Data tidak ditemukan.', [], 404);
         }
+
+        return $this->jsonOk('Data ditemukan.', $row);
     }
 
-    public function edit()
+    public function update(): ResponseInterface
     {
-        $model = $this->modelKeuangan;
-        if ($this->request->isAJAX()) {
-            $id = $this->request->getVar('id');
-            $result = $model->get($id);
-            if ($result) {
-                $this->output['sukses'] = true;
-                $this->output['pesan']  = 'Data ditemukan';
-                $this->output['data']   = $result;
-            }
-            echo json_encode($this->output);
+        $id = (int) $this->request->getPost('id');
+        if ($id <= 0 || $this->model->find($id) === null) {
+            return $this->jsonFail('Data tidak ditemukan.', [], 404);
         }
+
+        $rules = [
+            'semester' => ['label' => 'Semester', 'rules' => ['required', 'in_list[Semester I,Semester II]']],
+            'tahun'    => ['label' => 'Tahun', 'rules' => ['required', 'integer', 'greater_than_equal_to[2000]', 'less_than_equal_to[2100]']],
+            'laporan'  => ['label' => 'Tautan Dokumen', 'rules' => ['required', 'string', 'max_length[255]']],
+        ];
+
+        if (! $this->validate($rules)) {
+            return $this->jsonFail('Periksa kembali isian formulir Anda.', $this->validator->getErrors(), 422);
+        }
+
+        $semester = (string) $this->request->getPost('semester');
+        $tahun    = (int) $this->request->getPost('tahun');
+
+        if ($this->model->existsByPeriod('semester', $semester, $tahun, $id)) {
+            return $this->jsonFail("Laporan Keuangan {$semester} tahun {$tahun} sudah tersedia.", [], 409);
+        }
+
+        $safeUrl = $this->validateExternalUrl((string) $this->request->getPost('laporan'));
+        if ($safeUrl === null) {
+            return $this->jsonFail('Tautan dokumen tidak valid.', ['laporan' => 'Tautan harus berupa URL http:// atau https:// yang valid.'], 422);
+        }
+
+        $this->model->update($id, [
+            'semester' => $semester,
+            'tahun'    => $tahun,
+            'laporan'  => $safeUrl,
+        ]);
+
+        return $this->jsonOk('Data Laporan Keuangan berhasil diperbarui.');
     }
 
-    public function update()
+    public function destroy(): ResponseInterface
     {
-        $model = $this->modelKeuangan;
-        if ($this->request->isAJAX()) {
-            $data = [
-                'id' => $this->request->getVar('id'),
-                // 'semester' => $this->request->getPost('semester'),
-                'tahun' => $this->request->getPost('tahun'),
-                'laporan' => $this->request->getPost('laporan')
-            ];
-            $simpan = $model->save($data);
-            if ($simpan) {
-                $this->output['sukses'] = true;
-                $this->output['pesan']  = 'Data diupdate';
-            }
-            echo json_encode($this->output);
+        $id = (int) $this->request->getPost('id');
+        if ($id <= 0 || $this->model->find($id) === null) {
+            return $this->jsonFail('Data tidak ditemukan.', [], 404);
         }
-    }
 
-    public function destroy()
-    {
-        $model = $this->modelKeuangan;
-        if ($this->request->isAJAX()) {
-            $id = $this->request->getVar('id');
-            $hapus = $model->delete($id);
-            if ($hapus) {
-                $this->output['sukses'] = true;
-                $this->output['pesan']  = 'Data telah dihapus';
-            }
-            echo json_encode($this->output);
-        }
-    }
+        $this->model->delete($id);
 
-    public function show()
-    {
-        $model = $this->modelKeuangan;
-        $where = ['id !=' => 0];
-        $column_order   = array('', 'semester', 'tahun', 'laporan');
-        $column_search  = array('semester', 'tahun', 'laporan');
-        $order = array('id' => 'DESC');
-        $list = $model->get_datatables('keuangan', $column_order, $column_search, $order, $where);
-        $data = array();
-        $no = $_POST['start'];
-        foreach ($list as $lists) {
-            $no++;
-            $row    = array();
-            $row[]  = $no;
-            $row[]  = $lists->semester;
-            $row[]  = $lists->tahun;
-            $row[]  = $lists->laporan;
-            $row[]  = "<button type='button' class='btn btn-sm btn-warning' onclick='edit(" . $lists->id . ")'><i class='fa fa-pencil'></i> Edit</button> <button type='button' class='btn btn-sm btn-danger' onclick='hapus(" . $lists->id . ")'><i class='fa fa-trash'></i> Hapus</button>";
-
-            $data[] = $row;
-        }
-        $output = array(
-            "draw" => $_POST['draw'],
-            "recordsTotal" => $model->count_all('keuangan', $where),
-            "recordsFiltered" => $model->count_filtered('keuangan', $column_order, $column_search, $order, $where),
-            "data" => $data,
-        );
-        echo json_encode($output);
+        return $this->jsonOk('Data Laporan Keuangan berhasil dihapus.');
     }
 }

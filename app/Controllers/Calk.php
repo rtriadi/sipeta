@@ -2,244 +2,121 @@
 
 namespace App\Controllers;
 
-class Calk extends BaseController
+use App\Models\BaseDataTableModel;
+use App\Models\CalkDetailModel;
+use App\Models\CalkModel;
+use CodeIgniter\HTTP\RedirectResponse;
+
+class Calk extends BaseYearlyParentController
 {
-    public $model;
-    public $output = [
-        'sukses'    => false,
-        'pesan'     => '',
-        'data'      => []
-    ];
+    private CalkModel $model;
+    private CalkDetailModel $detailModel;
 
     public function __construct()
     {
-        $this->modelCalk = new \App\Models\CalkModel();
-        $this->modelCalkDetail = new \App\Models\CalkDetailModel();
+        $this->model       = new CalkModel();
+        $this->detailModel = new CalkDetailModel();
     }
 
-    public function index()
+    protected function parentModel(): BaseDataTableModel { return $this->model; }
+    protected function deleteParentWithChildren(int $id): bool { return $this->model->deleteWithDetails($id); }
+    protected function parentTable(): string { return 'calk'; }
+    protected function parentTitle(): string { return 'CALK'; }
+    protected function parentGroup(): string { return 'Keuangan & Anggaran'; }
+    protected function parentRoute(): string { return 'calk'; }
+    protected function parentDescription(): string { return 'Kelola Catatan atas Laporan Keuangan (CALK) DIPA 01 & DIPA 04 per tahun.'; }
+
+    public function detail(int $id): string|RedirectResponse
     {
-        $model = $this->modelCalk;
-        $check = $model->checkAlreadyExist(date('Y')-1);
-        $counter = 0;
-        foreach ($check as $key => $value) {
-            $counter++;
+        $parent = $this->model->find($id);
+        if ($parent === null) {
+            return redirect()->to(base_url('calk'))->with('error', 'Data CALK tidak ditemukan.');
         }
 
-        $data = [
-            'parent' => 'Laporan',
-            'child' => 'CALK',
-            'js' => base_url('/assets/mycustomjs/calk.js')
+        return view('administrator/crud/v_dipa_link_detail', [
+            'title'     => 'Detail CALK Tahun ' . $parent['tahun'] . ' - SIPETA',
+            'parent'    => 'Keuangan & Anggaran',
+            'child'     => 'Detail CALK Tahun ' . $parent['tahun'],
+            'route'     => 'calk',
+            'label'     => 'CALK',
+            'parentRow' => $parent,
+            'fkField'   => 'id_calk',
+            'details'   => $this->detailModel->findByParent($id),
+        ]);
+    }
+
+    public function tambah(): RedirectResponse
+    {
+        $parentId = (int) $this->request->getPost('id_calk');
+        if ($parentId <= 0 || $this->model->find($parentId) === null) {
+            return redirect()->to(base_url('calk'))->with('error', 'Periode CALK tidak ditemukan.');
+        }
+
+        $rules = [
+            'dipa'    => ['label' => 'Kode DIPA', 'rules' => ['required', 'in_list[01,04]']],
+            'laporan' => ['label' => 'Tautan Dokumen', 'rules' => ['required', 'string', 'max_length[255]']],
         ];
-        if ($counter > 0) {
-            $data['callout'] = 'callout-info';
-            $data['description'] = 'Data di input secara berkala setiap tahun.';
-        } else {
-            $data['callout'] = 'callout-danger';
-            $data['description'] = 'Belum ada data Informasi CALK untuk Tahun ' . (date('Y') - 1);
+        if (! $this->validate($rules)) {
+            return redirect()->to(base_url('calk/detail/' . $parentId))->withInput()->with('errors', $this->validator->getErrors());
         }
-        return view('administrator/laporan/calk/v_calk', $data);
+
+        $dipa = (string) $this->request->getPost('dipa');
+        if ($this->detailModel->existsDipa($parentId, $dipa)) {
+            return redirect()->to(base_url('calk/detail/' . $parentId))->withInput()->with('error', "Dokumen CALK DIPA {$dipa} untuk tahun ini sudah ada.");
+        }
+
+        $safeUrl = $this->validateExternalUrl((string) $this->request->getPost('laporan'));
+        if ($safeUrl === null) {
+            return redirect()->to(base_url('calk/detail/' . $parentId))->withInput()->with('error', 'Tautan harus berupa URL http:// atau https:// yang valid.');
+        }
+
+        $this->detailModel->insert(['id_calk' => $parentId, 'dipa' => $dipa, 'laporan' => $safeUrl]);
+
+        return redirect()->to(base_url('calk/detail/' . $parentId))->with('success', 'Dokumen CALK berhasil ditambahkan.');
     }
 
-    public function store()
+    public function ubah(): RedirectResponse
     {
-        $model = $this->modelCalk;
-        $check = $model->checkAlreadyExist($this->request->getPost('tahun'));
-        if ($this->request->isAJAX()) {
-            $counter = 0;
-            foreach ($check as $key => $value) {
-                $counter++;
-            }
-            if ($counter > 0) {
-                $this->output['sukses'] = false;
-                $this->output['pesan']  = 'Data ditemukan';
-                echo json_encode($this->output);
-            } else {
-                $data = [
-                    'tahun' => $this->request->getPost('tahun')
-                ];
-                $simpan = $model->save($data);
-                if ($simpan) {
-                    $this->output['sukses'] = true;
-                    $this->output['pesan']  = 'Data distore';
-                }
-                echo json_encode($this->output);
-            }
+        $id       = (int) $this->request->getPost('id');
+        $existing = $id > 0 ? $this->detailModel->find($id) : null;
+        if ($existing === null) {
+            return redirect()->to(base_url('calk'))->with('error', 'Detail CALK tidak ditemukan.');
         }
-    }
 
-    public function edit()
-    {
-        $model = $this->modelCalk;
-        if ($this->request->isAJAX()) {
-            $id = $this->request->getVar('id');
-            $result = $model->get($id);
-            if ($result) {
-                $this->output['sukses'] = true;
-                $this->output['pesan']  = 'Data ditemukan';
-                $this->output['data']   = $result;
-            }
-            echo json_encode($this->output);
-        }
-    }
-
-    public function update()
-    {
-        $model = $this->modelCalk;
-        if ($this->request->isAJAX()) {
-            $data = [
-                'id' => $this->request->getVar('id'),
-                /* 'tahun' => $this->request->getPost('tahun'), */
-            ];
-            $simpan = $model->save($data);
-            if ($simpan) {
-                $this->output['sukses'] = true;
-                $this->output['pesan']  = 'Data diupdate';
-            }
-            echo json_encode($this->output);
-        }
-    }
-
-    public function destroy()
-    {
-        $model = $this->modelCalk;
-        if ($this->request->isAJAX()) {
-            $id = $this->request->getVar('id');
-            $hapus = $model->delete($id);
-            if ($hapus) {
-                $this->output['sukses'] = true;
-                $this->output['pesan']  = 'Data telah dihapus';
-            }
-            echo json_encode($this->output);
-        }
-    }
-
-    public function show()
-    {
-        $model = $this->modelCalk;
-        $where = ['id !=' => 0];
-        $column_order   = array('', 'tahun');
-        $column_search  = array('tahun');
-        $order = array('id' => 'DESC');
-        $list = $model->get_datatables('calk', $column_order, $column_search, $order, $where);
-        $data = array();
-        $no = $_POST['start'];
-        foreach ($list as $lists) {
-            $no++;
-            $row    = array();
-            $row[]  = $no;
-            $row[]  = $lists->tahun;
-            $row[]  = "<button type='button' class='btn btn-sm btn-info' onclick='detail(" . $lists->id . ")'><i class='fa fa-eye'></i> Detail</button> <button type='button' class='btn btn-sm btn-warning' onclick='edit(" . $lists->id . ")'><i class='fa fa-pencil'></i> Edit</button> <button type='button' class='btn btn-sm btn-danger' onclick='hapus(" . $lists->id . ")'><i class='fa fa-trash'></i> Hapus</button>";
-
-            $data[] = $row;
-        }
-        $output = array(
-            "draw" => $_POST['draw'],
-            "recordsTotal" => $model->count_all('calk', $where),
-            "recordsFiltered" => $model->count_filtered('calk', $column_order, $column_search, $order, $where),
-            "data" => $data,
-        );
-        echo json_encode($output);
-    }
-
-    public function detail($id_calk)
-    {
-        $data = [
-            'parent' => 'Laporan',
-            'child' => 'CALK',
-            'js' => base_url('/assets/mycustomjs/calk.js'),
-            'id_calk' => $id_calk,
-            'calk' => $this->modelCalk->get($id_calk),
-            'row' => $this->modelCalkDetail->get($id_calk)
+        $parentId = (int) $existing['id_calk'];
+        $rules    = [
+            'dipa'    => ['label' => 'Kode DIPA', 'rules' => ['required', 'in_list[01,04]']],
+            'laporan' => ['label' => 'Tautan Dokumen', 'rules' => ['required', 'string', 'max_length[255]']],
         ];
-        return view('administrator/laporan/calk/v_calk_detail', $data);
-    }
-
-    public function tambah()
-    {
-        $validation = \Config\Services::validation();
-        if (!$this->validate([
-            /* 'dipa' => [
-                'rules' => "required|is_unique[calk_detail.dipa]",
-                'errors' => [
-                    'required' => 'Dipa tidak boleh kosong',
-                    'is_unique' => 'Data sudah pernah dibuat'
-                ]
-            ], */
-            'dipa' => [
-                'rules' => "required",
-                'errors' => [
-                    'required' => 'Dipa tidak boleh kosong',
-                    'is_unique' => 'Data sudah pernah dibuat'
-                ]
-            ],
-            'laporan' => [
-                'rules' => 'required',
-                'errors' => [
-                    'required' => 'Laporan tidak boleh kosong'
-                ]
-            ]
-        ])) {
-            $errors = $validation->getErrors();
-            session()->setFlashdata('errors', $errors);
-            return redirect()->to(site_url('calk/detail/' . $this->request->getPost('id_calk')));
-        } else {
-            $data = [
-                'id_calk' => $this->request->getPost('id_calk'),
-                'dipa' => $this->request->getPost('dipa'),
-                'laporan' => $this->request->getPost('laporan')
-            ];
-            $this->modelCalkDetail->save($data);
-            session()->setFlashdata('pesan', 'Data berhasil ditambah');
-            return redirect()->to(site_url('calk/detail/' . $this->request->getPost('id_calk')));
+        if (! $this->validate($rules)) {
+            return redirect()->to(base_url('calk/detail/' . $parentId))->withInput()->with('errors', $this->validator->getErrors());
         }
-    }
 
-    public function ubah()
-    {
-        $validation = \Config\Services::validation();
-        $id = $this->request->getPost('id');
-        if (!$this->validate([
-            /* 'dipa' => [
-                'rules' => "required|is_unique[calk_detail.dipa,id,$id]",
-                'errors' => [
-                    'required' => 'Dipa tidak boleh kosong',
-                    'is_unique' => 'Data sudah pernah dibuat'
-                ]
-            ], */
-            'dipa' => [
-                'rules' => "required",
-                'errors' => [
-                    'required' => 'Dipa tidak boleh kosong',
-                    'is_unique' => 'Data sudah pernah dibuat'
-                ]
-            ],
-            'laporan' => [
-                'rules' => 'required',
-                'errors' => [
-                    'required' => 'Laporan tidak boleh kosong'
-                ]
-            ]
-        ])) {
-            $errors = $validation->getErrors();
-            session()->setFlashdata('errors', $errors);
-            return redirect()->to(site_url('calk/detail/' . $this->request->getPost('id_calk')));
-        } else {
-            $data = [
-                'id' => $this->request->getPost('id'),
-                'id_calk' => $this->request->getPost('id_calk'),
-                'dipa' => $this->request->getPost('dipa'),
-                'laporan' => $this->request->getPost('laporan')
-            ];
-            $this->modelCalkDetail->save($data);
-            session()->setFlashdata('pesan', 'Data berhasil diubah');
-            return redirect()->to(site_url('calk/detail/' . $this->request->getPost('id_calk')));
+        $dipa = (string) $this->request->getPost('dipa');
+        if ($this->detailModel->existsDipa($parentId, $dipa, $id)) {
+            return redirect()->to(base_url('calk/detail/' . $parentId))->withInput()->with('error', "Dokumen CALK DIPA {$dipa} untuk tahun ini sudah ada.");
         }
+
+        $safeUrl = $this->validateExternalUrl((string) $this->request->getPost('laporan'));
+        if ($safeUrl === null) {
+            return redirect()->to(base_url('calk/detail/' . $parentId))->withInput()->with('error', 'Tautan harus berupa URL http:// atau https:// yang valid.');
+        }
+
+        $this->detailModel->update($id, ['dipa' => $dipa, 'laporan' => $safeUrl]);
+
+        return redirect()->to(base_url('calk/detail/' . $parentId))->with('success', 'Dokumen CALK berhasil diperbarui.');
     }
 
-    public function hapus($id)
+    public function hapus(int $id): RedirectResponse
     {
-        $this->modelCalkDetail->delete($id);
-        return redirect()->to(site_url('calk'));
+        $existing = $this->detailModel->find($id);
+        if ($existing === null) {
+            return redirect()->to(base_url('calk'))->with('error', 'Detail CALK tidak ditemukan.');
+        }
+
+        $parentId = (int) $existing['id_calk'];
+        $this->detailModel->delete($id);
+
+        return redirect()->to(base_url('calk/detail/' . $parentId))->with('success', 'Dokumen CALK berhasil dihapus.');
     }
 }

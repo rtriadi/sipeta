@@ -1,173 +1,74 @@
 <?= $this->extend('layout/v_template_pencarian') ?>
-<?= $this->section('contents') ?>
-<section class="content">
-    <?php if (session()->getFlashdata('pesan')) : ?>
-        <div class="alert alert-success background-success">
-            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                <i class="icofont icofont-close-line-circled text-white"></i>
-            </button>
-            <strong>(SUCCESS)</strong> <?= session()->getFlashdata('pesan') ?>
-        </div>
-    <?php endif ?>
-    <?php if ($validation->getErrors()) : ?>
-        <div class="alert alert-danger background-danger">
-            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                <i class="icofont icofont-close-line-circled text-white"></i>
-            </button>
-            <strong>(FAILED)</strong><br>
-            <?php foreach ($validation->getErrors() as $error) : ?>
-                <?= $error . '<br>' ?>
-            <?php endforeach ?>
-        </div>
-    <?php endif ?>
-    <div class="row">
-        <div class="col-md-12">
-            <div class="nav-tabs-custom">
-                <ul class="nav nav-tabs">
-                    <li class="active"><a href="#listLaporan" data-toggle="tab">Laporan</a></li>
-                    <li><a href="#rating" data-toggle="tab">Rating Aplikasi</a></li>
-                    <li class="pull-right"><a href="#" class="text-muted"><i class="fa fa-gear"></i></a></li>
-                </ul>
-                <div class="tab-content">
-                    <div class="tab-pane active" id="listLaporan">
-                        <b>Petunjuk pencarian laporan:</b>
-                        <p>Pilih <code>Semester, Bulan dan Tahun</code> di kolom pencarian. Jika muncul pemberitahuan berwarna merah, menandakan bahwa data tersebut belum ada.</p>
-                        <form id="formPencarian">
-                            <fieldset>
-                                <div class="row">
-                                    <div class="col-md-6">
-                                        <div class="form-group">
-                                            <label class="control-label">Daftar Laporan</label>
-                                            <select id="laporan" name="laporan" class="form-control" disabled>
-                                                <option value="">--Pilih Laporan--</option>
-                                                <option value="lhkpn">LHKPN</option>
-                                                <option value="calk">CALK</option>
-                                                <option value="dipa">DIPA</option>
-                                                <option value="neraca">NERACA</option>
-                                                <option value="rkakl">RKAK-L</option>
-                                                <option value="tahunan">Laporan Tahunan</option>
-                                                <option value="realisasi_anggaran">Laporan Realisasi Anggaran</option>
-                                                <option value="aset_inventaris">Daftar Aset dan Inventaris</option>
-                                                <option value="informasi_publik">Laporan Pelayanan Informasi Publik</option>
-                                                <option value="lhkasn">LHKASN</option>
-                                                <option value="realisasi_pnbp">Realisasi PNBP</option>
-                                                <option value="biaya_perkara">Laporan Biaya Perkara</option>
-                                                <option value="keuangan">Laporan Keuangan</option>
-                                                <option value="lkjip">LKjIP</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-2">
-                                        <div class="form-group">
-                                            <label class="control-label">Semester</label>
-                                            <select id="semester" name="semester" class="form-control">
-                                                <option value="I">Semester I</option>
-                                                <option value="II">Semester II</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-2">
-                                        <div class="form-group">
-                                            <label class="control-label">Bulan</label>
-                                            <select id="bulan" name="bulan" class="form-control">
-                                                <option value="Januari">Januari</option>
-                                                <option value="Februari">Februari</option>
-                                                <option value="Maret">Maret</option>
-                                                <option value="April">April</option>
-                                                <option value="Mei">Mei</option>
-                                                <option value="Juni">Juni</option>
-                                                <option value="Juli">Juli</option>
-                                                <option value="Agustus">Agustus</option>
-                                                <option value="September">September</option>
-                                                <option value="Oktober">Oktober</option>
-                                                <option value="November">November</option>
-                                                <option value="Desember">Desember</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-2">
-                                        <div class="form-group">
-                                            <label class="control-label">Tahun</label>
-                                            <input id="tahun" type="number" name="tahun" class="form-control" min="2010" value="<?= date('Y') ?>">
-                                        </div>
-                                    </div>
-                                </div>
-                            </fieldset>
-                        </form>
-                        <div id="container" class="table-responsive"></div>
-                    </div>
-                    <div class="tab-pane" id="rating">
-                        <b>Petunjuk pemberian rating:</b>
-                        <p>Masukan <code>Nama Lengkap</code> dan Pilih <code>Rating</code> sesuai tingkat kemudahan informasi yang anda dapat dengan Aplikasi. Kemudian tekan tombol <code>Simpan</code></p>
-                        <form id="formRating" action="<?= site_url('informasi/submit_rating') ?>" method="POST">
-                            <?= csrf_field() ?>
-                            <?php
-                            function getUserIP()
-                            {
-                                // Get real visitor IP behind CloudFlare network
-                                if (isset($_SERVER["HTTP_CF_CONNECTING_IP"])) {
-                                    $_SERVER['REMOTE_ADDR'] = $_SERVER["HTTP_CF_CONNECTING_IP"];
-                                    $_SERVER['HTTP_CLIENT_IP'] = $_SERVER["HTTP_CF_CONNECTING_IP"];
-                                }
-                                $client  = @$_SERVER['HTTP_CLIENT_IP'];
-                                $forward = @$_SERVER['HTTP_X_FORWARDED_FOR'];
-                                $remote  = $_SERVER['REMOTE_ADDR'];
 
-                                if (filter_var($client, FILTER_VALIDATE_IP)) {
-                                    $ip = $client;
-                                } elseif (filter_var($forward, FILTER_VALIDATE_IP)) {
-                                    $ip = $forward;
-                                } else {
-                                    $ip = $remote;
-                                }
-                                return $ip;
-                            }
-                            ?>
-                            <fieldset>
-                                <div class="row">
-                                    <div class="col-md-6">
-                                        <div class="form-group">
-                                            <label class="control-label">Nama Lengkap</label>
-                                            <input type="hidden" name="kode" id="kode" class="form-control" value="<?= $kode ?>" readonly>
-                                            <input type="hidden" name="ip" id="ip" class="form-control" value="<?= getUserIP() ?>" readonly>
-                                            <input type="text" name="nama" id="nama" class="form-control" value="<?= old('nama') ?>">
-                                        </div>
-                                        <div class="form-group">
-                                            <label class="control-label">Rating</label>
-                                            <select id="rating" name="rating" class="form-control">
-                                                <option value="">[Pilih Rating]</option>
-                                                <option value="1" <?= old('rating') == '1' ? 'selected' : null ?>>Sangat Sulit</option>
-                                                <option value="2" <?= old('rating') == '2' ? 'selected' : null ?>>Sulit</option>
-                                                <option value="3" <?= old('rating') == '3' ? 'selected' : null ?>>Biasa</option>
-                                                <option value="4" <?= old('rating') == '4' ? 'selected' : null ?>>Mudah</option>
-                                                <option value="5" <?= old('rating') == '5' ? 'selected' : null ?>>Sangat Mudah</option>
-                                            </select>
-                                        </div>
-                                        <div class="form-group">
-                                            <label class="control-label">Saran / Masukkan</label>
-                                            <textarea name="keterangan" id="keterangan" cols="30" rows="10" class="form-control"><?= old('keterangan') ?></textarea>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <div style="width: 75%;">
-                                            <canvas id="canvas" height="300px"></canvas>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="row">
-                                    <div class="col-md-12">
-                                        <div class="form-group">
-                                            <label class="control-label">-</label>
-                                            <button id="simpan" type="submit" class="btn btn-sm btn-block btn-success"><i class="fa fa-save"></i> Simpan</button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </fieldset>
-                        </form>
-                    </div>
-                </div>
+<?= $this->section('content') ?>
+<?php
+$selectedSlug = (string) ($selectedReport['slug'] ?? 'dipa');
+$defaultYear  = (int) ($availableYears[0] ?? date('Y'));
+?>
+<div id="sipeta-portal" data-base-url="<?= esc(rtrim(base_url('/'), '/'), 'attr') ?>" data-preserve-year="1">
+    <?php if ($msg = session()->getFlashdata('success')) : ?>
+        <div class="alert alert-sipeta-success" role="status"><?= esc((string) $msg) ?></div>
+    <?php endif; ?>
+    <?php if ($err = session()->getFlashdata('error')) : ?>
+        <div class="alert alert-sipeta-danger" role="alert"><?= esc((string) $err) ?></div>
+    <?php endif; ?>
+
+    <div class="sipeta-card p-3 mb-3">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h1 class="h5 fw-bold mb-0"><?= esc((string) ($selectedReport['full_title'] ?? 'Informasi Transparansi SIPETA')) ?></h1>
+            <a href="<?= esc(base_url('/'), 'attr') ?>" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary">
+                Buka Portal Lengkap
+            </a>
+        </div>
+
+        <div class="row g-2 align-items-end">
+            <div class="col-12 col-md-4">
+                <label for="filter-laporan" class="form-label">Jenis Laporan</label>
+                <select id="filter-laporan" name="laporan" class="form-select">
+                    <?php foreach ($reports as $slug => $rep) : ?>
+                        <option value="<?= esc($slug, 'attr') ?>" data-period="<?= esc($rep['period_type'], 'attr') ?>" <?= $slug === $selectedSlug ? 'selected' : '' ?>>
+                            <?= esc($rep['title']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="col-6 col-md-2">
+                <label for="filter-tahun" class="form-label">Tahun</label>
+                <input type="number" id="filter-tahun" name="tahun" class="form-control" min="2000" max="2100" value="<?= esc((string) $defaultYear, 'attr') ?>">
+            </div>
+            <div class="col-6 col-md-3 d-none" id="wrap-bulan">
+                <label for="filter-bulan" class="form-label">Bulan</label>
+                <select id="filter-bulan" name="bulan" class="form-select">
+                    <option value="">Semua Bulan</option>
+                    <?php foreach ($months as $mName) : ?>
+                        <option value="<?= esc($mName, 'attr') ?>"><?= esc($mName) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="col-6 col-md-3 d-none" id="wrap-semester">
+                <label for="filter-semester" class="form-label">Semester</label>
+                <select id="filter-semester" name="semester" class="form-select">
+                    <option value="">Semua Semester</option>
+                    <option value="Semester I">Semester I</option>
+                    <option value="Semester II">Semester II</option>
+                </select>
+            </div>
+            <div class="col-12 col-md-3">
+                <button type="button" id="btn-cari-laporan" class="btn btn-primary w-100">Tampilkan</button>
             </div>
         </div>
+
+        <div class="mt-2 pt-2 border-top">
+            <div id="year-pills" class="d-flex flex-wrap gap-2"></div>
+        </div>
     </div>
-</section>
+
+    <div id="report-result-container" aria-live="polite">
+        <div class="sipeta-card p-4 text-center text-secondary-readable">Memuat dokumen...</div>
+    </div>
+</div>
+<?= $this->endSection() ?>
+
+<?= $this->section('scripts') ?>
+<script src="<?= esc(base_url('assets/js/sipeta-portal.js'), 'attr') ?>" defer></script>
 <?= $this->endSection() ?>

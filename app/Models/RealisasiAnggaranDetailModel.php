@@ -6,19 +6,27 @@ use CodeIgniter\Model;
 
 class RealisasiAnggaranDetailModel extends Model
 {
-    protected $table = 'realisasi_anggaran_detail';
-    protected $primaryKey = 'id';
-    protected $returnType = 'array';
-    protected $allowedFields = ['id_realisasi_anggaran', 'uraian_belanja', 'pagu_dipa', 'realisasi_sd_bulan_lalu_rp', 'realisasi_sd_bulan_lalu_persen', 'realisasi_bulan_ini_rp', 'realisasi_bulan_ini_persen', 'realisasi_sd_bulan_ini_rp', 'realisasi_sd_bulan_ini_persen', 'sisa_dana_sd_bulan_ini_rp', 'sisa_dana_sd_bulan_ini_persen'];
+    protected $table         = 'realisasi_anggaran_detail';
+    protected $primaryKey    = 'id';
+    protected $returnType    = 'array';
     protected $useTimestamps = true;
-    protected $createdField  = 'created_at';
-    protected $updatedField  = 'updated_at';
+    protected $allowedFields = [
+        'id_realisasi_anggaran',
+        'uraian_belanja',
+        'pagu_dipa',
+        'realisasi_sd_bulan_lalu_rp',
+        'realisasi_sd_bulan_lalu_persen',
+        'realisasi_bulan_ini_rp',
+        'realisasi_bulan_ini_persen',
+        'realisasi_sd_bulan_ini_rp',
+        'realisasi_sd_bulan_ini_persen',
+        'sisa_dana_sd_bulan_ini_rp',
+        'sisa_dana_sd_bulan_ini_persen',
+    ];
 
-    public function get($id_realisasi_anggaran)
+    /** @return list<array<string, mixed>> */
+    public function findByParent(int $parentId): array
     {
-        return $this->db->table('realisasi_anggaran_detail')
-       ->where('id_realisasi_anggaran', $id_realisasi_anggaran)
-       ->get()
-       ->getResultArray();
+        return $this->where('id_realisasi_anggaran', $parentId)->orderBy('id', 'ASC')->findAll();
     }
 }

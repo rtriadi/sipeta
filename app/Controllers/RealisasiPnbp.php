@@ -2,232 +2,185 @@
 
 namespace App\Controllers;
 
-class RealisasiPnbp extends BaseController
+use App\Models\RealisasiPnbpDetailModel;
+use App\Models\RealisasiPnbpModel;
+use App\Services\ExcelImportService;
+use CodeIgniter\HTTP\RedirectResponse;
+use CodeIgniter\HTTP\ResponseInterface;
+use Throwable;
+
+class RealisasiPnbp extends BaseAdminCrudController
 {
-    public $model;
-    public $output = [
-        'sukses'    => false,
-        'pesan'     => '',
-        'data'      => []
-    ];
+    private RealisasiPnbpModel $model;
+    private RealisasiPnbpDetailModel $detailModel;
 
     public function __construct()
     {
-        $this->modelRealisasiPnbp = new \App\Models\RealisasiPnbpModel();
-        $this->modelRealisasiPnbpDetail = new \App\Models\RealisasiPnbpDetailModel();
+        $this->model       = new RealisasiPnbpModel();
+        $this->detailModel = new RealisasiPnbpDetailModel();
     }
 
-    public function index()
+    public function index(): string
     {
-        $model = $this->modelRealisasiPnbp;
-        $check = $model->checkAlreadyExist(date('m'), date('Y'));
-        $counter = 0;
-        foreach ($check as $key => $value) {
-            $counter++;
+        $tahun    = (int) date('Y');
+        $semester = (int) date('n') <= 6 ? 'Semester I' : 'Semester II';
+
+        return view('administrator/laporan/realisasi_pnbp/v_realisasi_pnbp', [
+            'title'          => 'Realisasi PNBP - SIPETA',
+            'parent'         => 'Keuangan & Anggaran',
+            'child'          => 'Realisasi PNBP',
+            'semesterNow'    => $semester,
+            'tahunNow'       => $tahun,
+            'statusSemester' => $this->model->existsByPeriod('semester', $semester, $tahun),
+        ]);
+    }
+
+    public function show(): ResponseInterface
+    {
+        return $this->jsonTablePage($this->model->fetchTablePage($this->request));
+    }
+
+    public function store(): ResponseInterface
+    {
+        if (! $this->validate($this->rules())) {
+            return $this->jsonFail('Periksa kembali isian formulir Anda.', $this->validator->getErrors(), 422);
         }
 
-        $data = [
-            'parent' => 'Laporan',
-            'child' => 'Realisasi PNBP',
-            'js' => base_url('/assets/mycustomjs/realisasi_pnbp.js')
-        ];
-        if ($counter > 0) {
-            $data['callout'] = 'callout-info';
-            $data['description'] = 'Data di input secara berkala setiap 6 bulan / Semester.';
-        } else {
-            $data['callout'] = 'callout-danger';
-            $data['description'] = 'Belum ada data Informasi Realisasi PNBP untuk Semester ini';
+        $semester = (string) $this->request->getPost('semester');
+        $tahun    = (int) $this->request->getPost('tahun');
+
+        if ($this->model->existsByPeriod('semester', $semester, $tahun)) {
+            return $this->jsonFail("Realisasi PNBP {$semester} tahun {$tahun} sudah tersedia.", [], 409);
         }
-        return view('administrator/laporan/realisasi_pnbp/v_realisasi_pnbp', $data);
+
+        $id = (int) $this->model->insert([
+            'semester' => $semester,
+            'tahun'    => $tahun,
+        ], true);
+
+        return $this->jsonOk('Periode Realisasi PNBP berhasil ditambahkan.', ['id' => $id], 201);
     }
 
-    public function store()
+    public function edit(): ResponseInterface
     {
-        $model = $this->modelRealisasiPnbp;
-        $check = $model->checkAlreadyExist($this->request->getPost('semester'), $this->request->getPost('tahun'));
-        if ($this->request->isAJAX()) {
-            $counter = 0;
-            foreach ($check as $key => $value) {
-                $counter++;
-            }
-            if ($counter > 0) {
-                $this->output['sukses'] = false;
-                $this->output['pesan']  = 'Data ditemukan';
-                echo json_encode($this->output);
-            } else {
-                $data = [
-                    'semester' => $this->request->getPost('semester'),
-                    'tahun' => $this->request->getPost('tahun')
-                ];
-                $simpan = $model->save($data);
-                if ($simpan) {
-                    $this->output['sukses'] = true;
-                    $this->output['pesan']  = 'Data distore';
-                }
-                echo json_encode($this->output);
-            }
+        $id  = (int) ($this->request->getPost('id') ?? $this->request->getGet('id') ?? 0);
+        $row = $id > 0 ? $this->model->find($id) : null;
+        if ($row === null) {
+            return $this->jsonFail('Data tidak ditemukan.', [], 404);
         }
+
+        return $this->jsonOk('Data ditemukan.', $row);
     }
 
-    public function edit()
+    public function update(): ResponseInterface
     {
-        $model = $this->modelRealisasiPnbp;
-        if ($this->request->isAJAX()) {
-            $id = $this->request->getVar('id');
-            $result = $model->get($id);
-            if ($result) {
-                $this->output['sukses'] = true;
-                $this->output['pesan']  = 'Data ditemukan';
-                $this->output['data']   = $result;
-            }
-            echo json_encode($this->output);
+        $id = (int) $this->request->getPost('id');
+        if ($id <= 0 || $this->model->find($id) === null) {
+            return $this->jsonFail('Data tidak ditemukan.', [], 404);
         }
-    }
 
-    public function update()
-    {
-        $model = $this->modelRealisasiPnbp;
-        if ($this->request->isAJAX()) {
-            $data = [
-                'id' => $this->request->getVar('id'),
-                /* 'semester' => $this->request->getPost('semester'),
-                'tahun' => $this->request->getPost('tahun'), */
-            ];
-            $simpan = $model->save($data);
-            if ($simpan) {
-                $this->output['sukses'] = true;
-                $this->output['pesan']  = 'Data diupdate';
-            }
-            echo json_encode($this->output);
+        if (! $this->validate($this->rules())) {
+            return $this->jsonFail('Periksa kembali isian formulir Anda.', $this->validator->getErrors(), 422);
         }
-    }
 
-    public function destroy()
-    {
-        $model = $this->modelRealisasiPnbp;
-        if ($this->request->isAJAX()) {
-            $id = $this->request->getVar('id');
-            $hapus = $model->delete($id);
-            if ($hapus) {
-                $this->output['sukses'] = true;
-                $this->output['pesan']  = 'Data telah dihapus';
-            }
-            echo json_encode($this->output);
+        $semester = (string) $this->request->getPost('semester');
+        $tahun    = (int) $this->request->getPost('tahun');
+
+        if ($this->model->existsByPeriod('semester', $semester, $tahun, $id)) {
+            return $this->jsonFail("Realisasi PNBP {$semester} tahun {$tahun} sudah tersedia.", [], 409);
         }
+
+        $this->model->update($id, [
+            'semester' => $semester,
+            'tahun'    => $tahun,
+        ]);
+
+        return $this->jsonOk('Periode Realisasi PNBP berhasil diperbarui.');
     }
 
-    public function show()
+    public function destroy(): ResponseInterface
     {
-        $model = $this->modelRealisasiPnbp;
-        $where = ['id !=' => 0];
-        $column_order   = array('', 'semester', 'tahun');
-        $column_search  = array('semester', 'tahun');
-        $order = array('id' => 'DESC');
-        $list = $model->get_datatables('realisasi_pnbp', $column_order, $column_search, $order, $where);
-        $data = array();
-        $no = $_POST['start'];
-        foreach ($list as $lists) {
-            $no++;
-            $row    = array();
-            $row[]  = $no;
-            $row[]  = $lists->semester;
-            $row[]  = $lists->tahun;
-            $row[]  = "<button type='button' class='btn btn-sm btn-info' onclick='detail(" . $lists->id . ")'><i class='fa fa-eye'></i> Detail</button> <button type='button' class='btn btn-sm btn-warning' onclick='edit(" . $lists->id . ")'><i class='fa fa-pencil'></i> Edit</button> <button type='button' class='btn btn-sm btn-danger' onclick='hapus(" . $lists->id . ")'><i class='fa fa-trash'></i> Hapus</button>";
-
-            $data[] = $row;
+        $id = (int) $this->request->getPost('id');
+        if ($id <= 0 || $this->model->find($id) === null) {
+            return $this->jsonFail('Data tidak ditemukan.', [], 404);
         }
-        $output = array(
-            "draw" => $_POST['draw'],
-            "recordsTotal" => $model->count_all('realisasi_pnbp', $where),
-            "recordsFiltered" => $model->count_filtered('realisasi_pnbp', $column_order, $column_search, $order, $where),
-            "data" => $data,
-        );
-        echo json_encode($output);
+
+        if (! $this->model->deleteWithDetails($id)) {
+            return $this->jsonFail('Gagal menghapus data beserta detailnya.', [], 500);
+        }
+
+        return $this->jsonOk('Data Realisasi PNBP beserta detailnya berhasil dihapus.');
     }
 
-    public function detail($id_realisasi_pnbp)
+    public function detail(int $id): string|RedirectResponse
     {
-        $data = [
-            'parent' => 'Laporan',
-            'child' => 'Realisasi PNBP',
-            'id_realisasi_pnbp' => $id_realisasi_pnbp,
-            'realisasi_pnbp' => $this->modelRealisasiPnbp->get($id_realisasi_pnbp),
-            'row' => $this->modelRealisasiPnbpDetail->get($id_realisasi_pnbp),
-            'js' => ''
-        ];
-        return view('administrator/laporan/realisasi_pnbp/v_realisasi_pnbp_detail', $data);
+        $parent = $this->model->find($id);
+        if ($parent === null) {
+            return redirect()->to(base_url('realisasipnbp'))->with('error', 'Data Realisasi PNBP tidak ditemukan.');
+        }
+
+        $details = $this->detailModel->findByParent($id);
+
+        return view('administrator/laporan/realisasi_pnbp/v_realisasi_pnbp_detail', [
+            'title'     => "Detail Realisasi PNBP {$parent['semester']} {$parent['tahun']} - SIPETA",
+            'parent'    => 'Keuangan & Anggaran',
+            'child'     => "Detail Realisasi PNBP ({$parent['semester']} {$parent['tahun']})",
+            'parentRow' => $parent,
+            'details'   => $details,
+            'summary'   => RealisasiPnbpModel::computeSummary($details),
+        ]);
     }
 
-    public function delete($id)
+    public function delete(int $id): RedirectResponse
     {
-        $this->modelRealisasiPnbpDetail->delete($id);
-        return redirect()->to(site_url('realisasipnbp'));
+        $existing = $this->detailModel->find($id);
+        if ($existing === null) {
+            return redirect()->to(base_url('realisasipnbp'))->with('error', 'Baris detail tidak ditemukan.');
+        }
+
+        $parentId = (int) $existing['id_realisasi_pnbp'];
+        $this->detailModel->delete($id);
+
+        return redirect()->to(base_url('realisasipnbp/detail/' . $parentId))->with('success', 'Baris detail Realisasi PNBP berhasil dihapus.');
     }
 
-    public function importExcel($id_realisasi_pnbp)
+    public function importExcel(): RedirectResponse
     {
-        $insert = 0;
-        $update = 0;
+        $parentId = (int) $this->request->getPost('id_realisasi_pnbp');
+        if ($parentId <= 0 || $this->model->find($parentId) === null) {
+            return redirect()->to(base_url('realisasipnbp'))->with('error', 'Periode Realisasi PNBP tidak ditemukan.');
+        }
 
-        $validation =  \Config\Services::validation();
+        $validation = service('validation');
+        if (! $validation->run([], 'fileexcel')) {
+            return redirect()->to(base_url('realisasipnbp/detail/' . $parentId))
+                ->with('errors', $validation->getErrors());
+        }
+
         $file = $this->request->getFile('fileexcel');
-
-        $data = array(
-            'fileexcel' => $file,
-        );
-
-        if ($validation->run($data, 'import') == FALSE) {
-
-            session()->setFlashdata('errors', $validation->getErrors());
-            return redirect()->to(base_url('keuanganperkara'));
-        } else {
-
-            // ambil extension dari file excel
-            $extension = $file->getClientExtension();
-
-            // format excel 2007 ke bawah
-            if ('xls' == $extension) {
-                $reader = new \PhpOffice\PhpSpreadsheet\Reader\Xls();
-                // format excel 2010 ke atas
-            } else {
-                $reader = new \PhpOffice\PhpSpreadsheet\Reader\Xlsx();
-            }
-            $spreadsheet = $reader->load($file);
-            $allDataInSheet = $spreadsheet->getActiveSheet()->toArray();
-            $flag = true;
-            $i = 0;
-            foreach ($allDataInSheet as $value) {
-                // lewati baris ke 0 pada file excel
-                // dalam kasus ini, array ke 0 adalah para title
-                if ($flag) {
-                    $flag = false;
-                    continue;
-                }
-
-                $inserdata[$i]['map'] = $value[0];
-                $inserdata[$i]['uraian_jenis_pnbp'] = $value[1];
-                $inserdata[$i]['umum'] = $value[2];
-                $inserdata[$i]['fungsional'] = $value[3];
-                $inserdata[$i]['jumlah'] = $value[4];
-                $i++;
-            }
-
-            foreach ($inserdata as $dt) {
-                $data = [
-                    'id_realisasi_pnbp' => $id_realisasi_pnbp,
-                    'map' => $dt['map'],
-                    'uraian_jenis_pnbp' => $dt['uraian_jenis_pnbp'],
-                    'umum' => $dt['umum'],
-                    'fungsional' => $dt['fungsional'],
-                    'jumlah' => $dt['jumlah']
-                ];
-                $inserts = $this->modelRealisasiPnbpDetail->insert($data);
-                if ($inserts) {
-                    $insert++;
-                }
-            }
-            session()->setFlashdata('pesan', 'Insert = ' . $insert . ' Update = ' . $update);
-            return redirect()->to(base_url('/realisasipnbp'));
+        if ($file === null) {
+            return redirect()->to(base_url('realisasipnbp/detail/' . $parentId))->with('error', 'File Excel tidak ditemukan.');
         }
+
+        try {
+            $result = (new ExcelImportService())->importRealisasiPnbp($file, $parentId, true);
+
+            return redirect()->to(base_url('realisasipnbp/detail/' . $parentId))
+                ->with('success', "Berhasil mengimpor {$result['inserted']} baris detail Realisasi PNBP.");
+        } catch (Throwable $e) {
+            log_message('error', 'RealisasiPnbp import failed: ' . $e->getMessage());
+
+            return redirect()->to(base_url('realisasipnbp/detail/' . $parentId))
+                ->with('error', 'Gagal mengimpor file Excel: ' . $e->getMessage());
+        }
+    }
+
+    /** @return array<string, array<string, mixed>> */
+    private function rules(): array
+    {
+        return [
+            'semester' => ['label' => 'Semester', 'rules' => ['required', 'in_list[Semester I,Semester II]']],
+            'tahun'    => ['label' => 'Tahun', 'rules' => ['required', 'integer', 'greater_than_equal_to[2000]', 'less_than_equal_to[2100]']],
+        ];
     }
 }

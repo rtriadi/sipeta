@@ -1,80 +1,95 @@
 <?= $this->extend('layout/v_template') ?>
-<?= $this->section('contents') ?>
-<section class="content-header">
-    <h1>
-        <?= $child ?>
-        <small></small>
-    </h1>
-    <ol class="breadcrumb">
-        <li><a href="<?= site_url('home') ?>"><i class="fa fa-home"></i> Home</a></li>
-        <li><a href="#"><?= $parent ?></a></li>
-        <li class="active"><?= $child ?></li>
-    </ol>
-</section>
-<section class="content">
-    <div class="callout <?= $callout ?>">
-        <h4>Informasi</h4>
-        <p>
-            <?= $description ?>
-        </p>
-    </div>
-    <div class="box">
-        <div class="box-header">
-            <h3 class="box-title">Data <?= $child ?></h3>
-            <button type="button" class="btn btn-sm btn-success pull-right" onclick="tambah()"><i class="fa fa-plus"></i> Tambah</button>
-        </div>
-        <div class="box-body table-responsive">
-            <table id="data-table" class="table table-bordered table-striped">
-                <thead>
-                    <tr>
-                        <th width="5%">No.</th>
-                        <th>Semester</th>
-                        <th>Tahun</th>
-                        <th>Laporan</th>
-                        <th width="15%"><i class="fa fa-cogs"></i></th>
-                    </tr>
-                </thead>
-                <tbody>
 
-                </tbody>
-            </table>
-        </div>
+<?= $this->section('content') ?>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+    <div>
+        <nav aria-label="Breadcrumb">
+            <ol class="breadcrumb small mb-1">
+                <li class="breadcrumb-item text-secondary-readable"><?= esc($parent) ?></li>
+                <li class="breadcrumb-item active" aria-current="page"><?= esc($child) ?></li>
+            </ol>
+        </nav>
+        <h1 class="h3 fw-bold mb-1"><?= esc($child) ?></h1>
+        <p class="small text-secondary-readable mb-0">Kelola tautan dokumen Laporan Keuangan Semester I dan Semester II.</p>
     </div>
-    <div class="modal fade" id="modal_form">
-        <div class="modal-dialog">
-            <div class="modal-content">
+    <button type="button" id="crud-add-btn" class="btn btn-primary">
+        <i class="bi bi-plus-lg" aria-hidden="true"></i> Tambah Data
+    </button>
+</div>
+
+<div class="alert <?= $statusSemester ? 'alert-sipeta-success' : 'alert-sipeta-warning' ?> mb-3" role="status">
+    <i class="bi <?= $statusSemester ? 'bi-check-circle-fill' : 'bi-info-circle-fill' ?> me-2" aria-hidden="true"></i>
+    <?= $statusSemester
+        ? 'Laporan Keuangan ' . esc($semesterNow) . ' tahun ' . esc((string) $tahunNow) . ' sudah diunggah.'
+        : 'Laporan Keuangan ' . esc($semesterNow) . ' tahun ' . esc((string) $tahunNow) . ' belum diunggah.' ?>
+</div>
+
+<div id="sipeta-crud-app" class="sipeta-card overflow-hidden" data-endpoint="<?= esc(base_url('keuangan'), 'attr') ?>" data-mode="keuangan">
+    <div class="p-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="col-12 col-sm-6 col-md-4">
+            <label for="crud-search" class="visually-hidden">Cari data keuangan</label>
+            <input type="search" id="crud-search" class="form-control" placeholder="Cari semester atau tahun...">
+        </div>
+        <span id="crud-page-info" class="small text-secondary-readable">Memuat...</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sipeta table-hover">
+            <thead>
+                <tr>
+                    <th scope="col" style="width: 60px;">No</th>
+                    <th scope="col">Semester</th>
+                    <th scope="col">Tahun</th>
+                    <th scope="col">Dokumen</th>
+                    <th scope="col" class="text-end" style="width: 180px;">Aksi</th>
+                </tr>
+            </thead>
+            <tbody id="crud-tbody"></tbody>
+        </table>
+    </div>
+    <div class="p-3 border-top d-flex justify-content-end gap-2">
+        <button type="button" id="crud-prev" class="btn btn-sm btn-outline-secondary" disabled>Sebelumnya</button>
+        <button type="button" id="crud-next" class="btn btn-sm btn-outline-secondary" disabled>Berikutnya</button>
+    </div>
+</div>
+
+<div class="modal fade" id="crud-modal" tabindex="-1" aria-labelledby="crud-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="crud-form" novalidate>
+                <input type="hidden" name="id" value="">
                 <div class="modal-header">
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                        <span aria-hidden="true">&times;</span></button>
-                    <h4 class="modal-title"></h4>
+                    <h2 class="modal-title fs-5" id="crud-modal-title">Tambah Laporan Keuangan</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup dialog"></button>
                 </div>
-                <div class="modal-body form">
-                    <form id="form-keuangan">
-                        <div class="form-group col-md-12">
-                            <?= csrf_field() ?>
-                            <input id="id" type="hidden" name="id" class="form-control">
-                            <label class="control-label">Semester</label>
-                            <select id="semester" name="semester" class="form-control">
+                <div class="modal-body">
+                    <div id="crud-form-errors" class="alert alert-sipeta-danger d-none" role="alert"></div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="field-semester" class="form-label">Semester</label>
+                            <select id="field-semester" name="semester" class="form-select" required>
                                 <option value="Semester I">Semester I</option>
                                 <option value="Semester II">Semester II</option>
                             </select>
+                            <div class="invalid-feedback"></div>
                         </div>
-                        <div class="form-group col-md-12">
-                            <label class="control-label">Tahun</label>
-                            <input id="tahun" type="number" name="tahun" class="form-control" min="2020" value="<?= date('Y') ?>">
+                        <div class="col-md-6">
+                            <label for="field-tahun" class="form-label">Tahun</label>
+                            <input type="number" id="field-tahun" name="tahun" class="form-control" min="2000" max="2100" value="<?= esc((string) $tahunNow, 'attr') ?>" required>
+                            <div class="invalid-feedback"></div>
                         </div>
-                        <div class="form-group col-md-12">
-                            <label class="control-label">Laporan <small style="font-style: italic; color: red;">(di isi link google drive)</small></label>
-                            <input id="laporan" type="text" name="laporan" class="form-control">
+                        <div class="col-12">
+                            <label for="field-laporan" class="form-label">Tautan Dokumen (URL HTTPS)</label>
+                            <input type="url" id="field-laporan" name="laporan" class="form-control" maxlength="255" placeholder="https://drive.google.com/file/d/..." required>
+                            <div class="invalid-feedback"></div>
                         </div>
-                    </form>
+                    </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-default pull-left" data-dismiss="modal">Close</button>
-                    <button type="button" class="btn btn-success" onclick="proses()">Simpan</button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" id="crud-submit-btn" class="btn btn-primary">Simpan</button>
                 </div>
-            </div>
+            </form>
         </div>
     </div>
-</section>
+</div>
 <?= $this->endSection() ?>

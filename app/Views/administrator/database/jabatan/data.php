@@ -1,184 +1,113 @@
 <?= $this->extend('layout/v_template') ?>
-<?= $this->section('contents') ?>
-<section class="content-header">
-    <h1>
-        <?= $child ?>
-        <small></small>
-    </h1>
-    <ol class="breadcrumb">
-        <li><a href="<?= site_url('/home') ?>"><i class="fa fa-home"></i> Home</a></li>
-        <li><a href="#"><?= $parent ?></a></li>
-        <li class="active"><?= $child ?></li>
-    </ol>
-</section>
-<section class="content">
-    <div class="box">
-        <div class="box-header">
-            <h3 class="box-title">Data <?= $child ?></h3>
-            <button type="button" class="btn btn-sm btn-success pull-right" data-toggle="modal" data-target="#tambah"><i class="fa fa-plus"></i> Tambah</button>
-            <div class="modal fade" id="tambah" tabindex="-1" role="dialog">
-                <div class="modal-dialog" role="document">
-                    <div class="modal-content">
-                        <div class="modal-body">
-                            <form action="<?= site_url('/jabatan/save') ?>" method="post">
-                                <h4 class="sub-title">Form Tambah <?= $parent ?></h4>
-                                <?= csrf_field() ?>
-                                <div class="form-group row <?= ($validation->hasError('nama') ? 'has-danger' : null) ?>">
-                                    <div class="col-sm-12">
-                                        <label class="col-form-label">Nama</label>
-                                    </div>
-                                    <div class="col-sm-12">
-                                        <input type="text" class="form-control <?= ($validation->hasError('nama') ? 'form-control-danger' : null) ?>" placeholder="nama" name="nama" value="<?= old('nama') ?>">
-                                        <div class="col-form-label"><?= $validation->getError('nama') ?></div>
-                                    </div>
-                                </div>
-                                <div class="form-group row <?= ($validation->hasError('level') ? 'has-danger' : null) ?>">
-                                    <div class="col-sm-12">
-                                        <label class="col-form-label">Level</label>
-                                    </div>
-                                    <div class="col-sm-12">
-                                        <select class="form-control <?= ($validation->hasError('level') ? 'form-control-danger' : null) ?>" name="level">
-                                            <option value="">[-Pilih Level-]</option>
-                                            <option value="0" <?= old('level') == '0' ? 'selected' : null ?>>Level 0</option>
-                                            <option value="1" <?= old('level') == '1' ? 'selected' : null ?>>Level 1</option>
-                                            <option value="2" <?= old('level') == '2' ? 'selected' : null ?>>Level 2</option>
-                                            <option value="3" <?= old('level') == '3' ? 'selected' : null ?>>Level 3</option>
-                                            <option value="4" <?= old('level') == '4' ? 'selected' : null ?>>Level 4</option>
-                                            <option value="5" <?= old('level') == '5' ? 'selected' : null ?>>Level 5</option>
-                                        </select>
-                                        <div class="col-form-label"><?= $validation->getError('level') ?></div>
-                                    </div>
-                                </div>
-                                <div class="form-group row <?= ($validation->hasError('kode') ? 'has-danger' : null) ?>">
-                                    <div class="col-sm-12">
-                                        <label class="col-form-label">Kode</label>
-                                    </div>
-                                    <div class="col-sm-12">
-                                        <select class="form-control <?= ($validation->hasError('kode') ? 'form-control-danger' : null) ?>" name="kode">
-                                            <option value="">[-Pilih Kode-]</option>
-                                            <?php foreach ($jabatan as $key) : ?>
-                                                <option value="<?= $key['nama'] ?>" <?= old('kode') == $key['nama'] ? 'selected' : null ?>><?= $key['nama'] ?></option>
-                                            <?php endforeach ?>
-                                        </select>
-                                        <div class="col-form-label"><?= $validation->getError('kode') ?></div>
-                                    </div>
-                                </div>
-                                <div class="form-group row">
-                                    <div class="col-sm-12">
-                                        <button type="submit" class="btn btn-sm btn-block btn-success"><i class="feather icon-save"></i> Simpan</button>
-                                    </div>
-                                </div>
-                            </form>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <div class="box-body table-responsive">
-            <?php if (session()->getFlashdata('pesan')) : ?>
-                <div class="alert alert-success background-success">
-                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                        <i class="icofont icofont-close-line-circled text-white"></i>
-                    </button>
-                    <strong>(SUCCESS)</strong> <?= session()->getFlashdata('pesan') ?>
-                </div>
-            <?php endif ?>
-            <?php if ($validation->getErrors()) : ?>
-                <div class="alert alert-danger background-danger">
-                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                        <i class="icofont icofont-close-line-circled text-white"></i>
-                    </button>
-                    <strong>(FAILED)</strong><br>
-                    <?php foreach ($validation->getErrors() as $error) : ?>
-                        <?= $error . '<br>' ?>
-                    <?php endforeach ?>
-                </div>
-            <?php endif ?>
-            <table id="dataTable" class="table table-bordered table-striped">
-                <thead>
-                    <tr>
-                        <th width="5%">No</th>
-                        <th>Nama</th>
-                        <th>Level</th>
-                        <th>Kode</th>
-                        <th width="15%"><i class="fa fa-cogs"></i></th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <?php $no = 1;
-                    foreach ($jabatan as $data) : ?>
+
+<?= $this->section('content') ?>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <nav aria-label="Breadcrumb">
+            <ol class="breadcrumb small mb-1">
+                <li class="breadcrumb-item text-secondary-readable"><?= esc($parent) ?></li>
+                <li class="breadcrumb-item active" aria-current="page"><?= esc($child) ?></li>
+            </ol>
+        </nav>
+        <h1 class="h3 fw-bold mb-0">Data Jabatan</h1>
+    </div>
+    <button
+        type="button"
+        class="btn btn-primary"
+        data-edit-modal="jabatan-modal"
+        data-action="<?= esc(base_url('jabatan/save'), 'attr') ?>"
+        data-modal-title="Tambah Jabatan"
+        data-record='{"id":"","nama":"","level":"1","kode":""}'
+    >
+        <i class="bi bi-plus-lg" aria-hidden="true"></i> Tambah Jabatan
+    </button>
+</div>
+
+<div class="sipeta-card overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-sipeta table-hover">
+            <thead>
+                <tr>
+                    <th scope="col" style="width: 60px;">No</th>
+                    <th scope="col">Nama Jabatan</th>
+                    <th scope="col">Level</th>
+                    <th scope="col">Atasan Langsung</th>
+                    <th scope="col" class="text-end" style="width: 190px;">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php if (empty($jabatan)) : ?>
+                    <tr><td colspan="5" class="text-center py-4 text-secondary-readable">Belum ada data jabatan.</td></tr>
+                <?php else : ?>
+                    <?php foreach ($jabatan as $idx => $row) : ?>
                         <tr>
-                            <td><?= $no++ ?></td>
-                            <td><?= $data['nama'] ?></td>
-                            <td><?= 'Level ' . $data['level'] ?></td>
-                            <td><?= $data['kode'] ?></td>
-                            <td align="center">
-                                <button type="button" class="btn btn-sm btn-warning waves-effect" data-toggle="modal" data-target="#edit<?= $data['id'] ?>"><i class="fa fa-pencil"></i> Edit</button>
-                                <a href="<?= site_url('/jabatan/delete/' . $data['id']) ?>" class="btn btn-sm btn-danger" onclick="return confirm('Hapus data ini?')"><i class="fa fa-trash"></i> Hapus</a>
+                            <td><?= $idx + 1 ?></td>
+                            <td class="fw-semibold"><?= esc($row['nama']) ?></td>
+                            <td>Level <?= esc((string) $row['level']) ?></td>
+                            <td><?= esc((string) ($row['kode'] ?: '-')) ?></td>
+                            <td class="text-end text-nowrap">
+                                <button
+                                    type="button"
+                                    class="btn btn-sm btn-outline-primary"
+                                    data-edit-modal="jabatan-modal"
+                                    data-action="<?= esc(base_url('jabatan/update'), 'attr') ?>"
+                                    data-modal-title="Ubah Jabatan"
+                                    data-record="<?= esc((string) json_encode(['id' => $row['id'], 'nama' => $row['nama'], 'level' => (string) $row['level'], 'kode' => $row['kode'] ?? ''], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP), 'attr') ?>"
+                                >
+                                    <i class="bi bi-pencil-square" aria-hidden="true"></i> Ubah
+                                </button>
+                                <button
+                                    type="button"
+                                    class="btn btn-sm btn-danger"
+                                    data-confirm-action="<?= esc(base_url('jabatan/delete/' . $row['id']), 'attr') ?>"
+                                    data-confirm-message="Hapus jabatan <?= esc($row['nama'], 'attr') ?>?"
+                                >
+                                    <i class="bi bi-trash" aria-hidden="true"></i> Hapus
+                                </button>
                             </td>
                         </tr>
-                        <div class="modal fade" id="edit<?= $data['id'] ?>" tabindex="-1" role="dialog">
-                            <div class="modal-dialog" role="document">
-                                <div class="modal-content">
-                                    <div class="modal-body">
-                                        <form action="<?= site_url('/jabatan/update') ?>" method="post">
-                                            <?= csrf_field() ?>
-                                            <h4 class="sub-title">Form Edit <?= $parent ?></h4>
-                                            <div class="form-group row <?= ($validation->hasError('nama') ? 'has-danger' : null) ?>">
-                                                <div class="col-sm-12">
-                                                    <label class="col-form-label">Nama</label>
-                                                </div>
-                                                <div class="col-sm-12">
-                                                    <input type="hidden" class="form-control" name="id" value="<?= $data['id']  ?>">
-                                                    <input type="text" class="form-control <?= ($validation->hasError('nama') ? 'form-control-danger' : null) ?>" placeholder="nama" name="nama" value="<?= (old('nama')) ? old('nama') : $data['nama']  ?>">
-                                                    <div class="col-form-label"><?= $validation->getError('nama') ?></div>
-                                                </div>
-                                            </div>
-                                            <div class="form-group row <?= ($validation->hasError('level') ? 'has-danger' : null) ?>">
-                                                <div class="col-sm-12">
-                                                    <label class="col-form-label">Level</label>
-                                                </div>
-                                                <div class="col-sm-12">
-                                                    <select class="form-control <?= ($validation->hasError('level') ? 'form-control-danger' : null) ?>" name="level">
-                                                        <option value="">[-Pilih Level-]</option>
-                                                        <option value="0" <?= $data['level'] == '0' ? 'selected' : null ?>>Level 0</option>
-                                                        <option value="1" <?= $data['level'] == '1' ? 'selected' : null ?>>Level 1</option>
-                                                        <option value="2" <?= $data['level'] == '2' ? 'selected' : null ?>>Level 2</option>
-                                                        <option value="3" <?= $data['level'] == '3' ? 'selected' : null ?>>Level 3</option>
-                                                        <option value="4" <?= $data['level'] == '4' ? 'selected' : null ?>>Level 4</option>
-                                                        <option value="5" <?= $data['level'] == '5' ? 'selected' : null ?>>Level 5</option>
-                                                    </select>
-                                                    <div class="col-form-label"><?= $validation->getError('level') ?></div>
-                                                </div>
-                                            </div>
-                                            <div class="form-group row <?= ($validation->hasError('kode') ? 'has-danger' : null) ?>">
-                                                <div class="col-sm-12">
-                                                    <label class="col-form-label">Kode</label>
-                                                </div>
-                                                <div class="col-sm-12">
-                                                    <select class="form-control <?= ($validation->hasError('kode') ? 'form-control-danger' : null) ?>" name="kode">
-                                                        <option value="">[-Pilih Kode-]</option>
-                                                        <?php foreach ($jabatan as $key) : ?>
-                                                            <option value="<?= $key['nama'] ?>" <?= $data['kode'] == $key['nama'] ? 'selected' : null ?>><?= $key['nama'] ?></option>
-                                                        <?php endforeach ?>
-                                                    </select>
-                                                    <div class="col-form-label"><?= $validation->getError('kode') ?></div>
-                                                </div>
-                                            </div>
-                                            <div class="form-group row">
-                                                <div class="col-sm-12">
-                                                    <button type="submit" class="btn btn-sm btn-block btn-success"><i class="feather icon-save"></i> Simpan</button>
-                                                </div>
-                                            </div>
-                                        </form>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    <?php endforeach ?>
-                </tbody>
-            </table>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="modal fade" id="jabatan-modal" tabindex="-1" aria-labelledby="jabatan-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form method="post" action="<?= esc(base_url('jabatan/save'), 'attr') ?>">
+                <?= csrf_field() ?>
+                <input type="hidden" name="id" value="">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="jabatan-modal-title">Tambah Jabatan</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup dialog"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="j-nama" class="form-label">Nama Jabatan</label>
+                        <input type="text" id="j-nama" name="nama" class="form-control" maxlength="255" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="j-level" class="form-label">Level Jabatan (0-9)</label>
+                        <input type="number" id="j-level" name="level" class="form-control" min="0" max="9" value="1" required>
+                    </div>
+                    <div class="mb-0">
+                        <label for="j-kode" class="form-label">Atasan Langsung (Opsional)</label>
+                        <input type="text" id="j-kode" name="kode" class="form-control" list="atasan-options" maxlength="255">
+                        <datalist id="atasan-options">
+                            <?php foreach ($jabatan as $opt) : ?>
+                                <option value="<?= esc($opt['nama'], 'attr') ?>"></option>
+                            <?php endforeach; ?>
+                        </datalist>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-primary">Simpan</button>
+                </div>
+            </form>
         </div>
     </div>
-</section>
+</div>
 <?= $this->endSection() ?>

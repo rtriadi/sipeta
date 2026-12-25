@@ -1,42 +1,52 @@
-<?php namespace Config;
+<?php
 
+namespace Config;
+
+use App\Libraries\ApiProblemExceptionHandler;
 use CodeIgniter\Config\BaseConfig;
+use CodeIgniter\Debug\ExceptionHandler;
+use CodeIgniter\Debug\ExceptionHandlerInterface;
+use Psr\Log\LogLevel;
+use Throwable;
 
-/**
- * Setup how the exception handler works.
- *
- * @package Config
- */
 class Exceptions extends BaseConfig
 {
-	/*
-	 |--------------------------------------------------------------------------
-	 | LOG EXCEPTIONS?
-	 |--------------------------------------------------------------------------
-	 | If true, then exceptions will be logged
-	 | through Services::Log.
-	 |
-	 | Default: true
-	 */
-	public $log = true;
+    public bool $log = true;
 
-	/*
-	 |--------------------------------------------------------------------------
-	 | DO NOT LOG STATUS CODES
-	 |--------------------------------------------------------------------------
-	 | Any status codes here will NOT be logged if logging is turned on.
-	 | By default, only 404 (Page Not Found) exceptions are ignored.
-	 */
-	public $ignoreCodes = [ 404 ];
+    /** @var list<int> */
+    public array $ignoreCodes = [404];
 
-	/*
-	|--------------------------------------------------------------------------
-	| Error Views Path
-	|--------------------------------------------------------------------------
-	| This is the path to the directory that contains the 'cli' and 'html'
-	| directories that hold the views used to generate errors.
-	|
-	| Default: APPPATH.'Views/errors'
-	*/
-	public $errorViewPath = APPPATH . 'Views/errors';
+    public string $errorViewPath = APPPATH . 'Views/errors';
+
+    /** @var list<string> */
+    public array $sensitiveDataInTrace = [
+        'database/default/password',
+        'encryption/key',
+        'server/HTTP_AUTHORIZATION',
+        'server/HTTP_COOKIE',
+        'server/HTTP_X_API_KEY',
+    ];
+
+    public bool $logDeprecations = true;
+    public string $deprecationLogLevel = LogLevel::WARNING;
+
+    public function handler(int $statusCode, Throwable $exception): ExceptionHandlerInterface
+    {
+        if (! is_cli()) {
+            $request = Services::request();
+            $path    = ltrim($request->getUri()->getPath(), '/');
+            $accept  = $request->getHeaderLine('Accept');
+
+            if (
+                $path === 'api'
+                || str_starts_with($path, 'api/')
+                || str_contains($accept, 'application/problem+json')
+                || (str_contains($accept, 'application/json') && ! str_contains($accept, 'text/html'))
+            ) {
+                return new ApiProblemExceptionHandler($this);
+            }
+        }
+
+        return new ExceptionHandler($this);
+    }
 }

@@ -2,212 +2,189 @@
 
 namespace App\Controllers;
 
-use App\Models\HomeModel;
-use App\Models\LhkpnModel;
-use App\Models\CalkModel;
-use App\Models\DipaModel;
-use App\Models\NeracaModel;
-use App\Models\RkaklModel;
-use App\Models\TahunanModel;
-use App\Models\RealisasiAnggaranModel;
-use App\Models\AsetInventarisModel;
-use App\Models\InformasiPublikModel;
-use App\Models\PengaduanModel;
-use App\Models\LhkasnModel;
-use App\Models\RealisasiPnbpModel;
-use App\Models\BiayaPerkaraModel;
-use App\Models\KeuanganModel;
-use App\Models\LkjipModel;
+use App\Models\RatingModel;
+use App\Services\TransparencyService;
+use CodeIgniter\HTTP\RedirectResponse;
+use CodeIgniter\HTTP\ResponseInterface;
+use Config\ReportCatalog;
 
 class Home extends BaseController
 {
+    public function index(): string
+    {
+        $catalog = config(ReportCatalog::class);
+        $service = new TransparencyService();
+        $ratings = (new RatingModel())->getSummary();
 
-	function __construct()
-	{
-		$this->modelHome = new HomeModel();
-		$this->modelLhkpn = new LhkpnModel();
-		$this->modelCalk = new CalkModel();
-		$this->modelDipa = new DipaModel();
-		$this->modelNeraca = new NeracaModel();
-		$this->modelRkakl = new RkaklModel();
-		$this->modelTahunan = new TahunanModel();
-		$this->modelRealisasiAnggaran = new RealisasiAnggaranModel();
-		$this->modelAsetInventaris = new AsetInventarisModel();
-		$this->modelInformasiPublik = new InformasiPublikModel();
-		$this->modelPengaduan = new PengaduanModel();
-		$this->modelLhkasn = new LhkasnModel();
-		$this->modelBiayaPerkara = new BiayaPerkaraModel();
-		$this->modelRealisasiPnbp = new RealisasiPnbpModel();
-		$this->modelKeuangan = new KeuanganModel();
-		$this->modelLkjip = new LkjipModel();
-	}
+        return view('guest/v_home', [
+            'title'         => 'Portal Transparansi - SIPETA PA Gorontalo',
+            'grouped'       => $catalog->grouped(),
+            'reports'       => $catalog->reports,
+            'catalogStats'  => $service->getCatalogStats(),
+            'ratingSummary' => $ratings,
+            'activeTab'     => session()->getFlashdata('active_tab') ?? 'laporan',
+            'months'        => sipeta_months(),
+        ]);
+    }
 
-	public function index()
-	{
-		$data = [
-			'parent' => 'Home',
-			'child' => 'Home',
-			'validation' => \Config\Services::validation(),
-			'js' => base_url('/assets/mycustomjs/home.js')
-		];
-		return view('guest/v_home', $data);
-	}
+    /**
+     * Return rating distribution as proper application/json via single GROUP BY query.
+     */
+    public function getRating(): ResponseInterface
+    {
+        $summary = (new RatingModel())->getSummary();
 
-	public function getRating()
-	{
-		$data = [
-			$this->modelHome->get1(),
-			$this->modelHome->get2(),
-			$this->modelHome->get3(),
-			$this->modelHome->get4(),
-			$this->modelHome->get5()
-		];
-		echo json_encode($data);
-	}
-	public function cariData()
-	{
-		$laporan = $this->request->getGet('laporan');
-		$semester = $this->request->getGet('semester');
-		$bulan = $this->request->getGet('bulan');
-		$tahun = $this->request->getGet('tahun');
+        return $this->response->setJSON([
+            'counts'  => $summary['counts'],
+            'total'   => $summary['total'],
+            'average' => $summary['average'],
+            // Backward-compatible legacy shape for any existing consumer script
+            'legacy'  => [
+                ['r1' => (string) $summary['counts'][1]],
+                ['r2' => (string) $summary['counts'][2]],
+                ['r3' => (string) $summary['counts'][3]],
+                ['r4' => (string) $summary['counts'][4]],
+                ['r5' => (string) $summary['counts'][5]],
+            ],
+        ]);
+    }
 
-		switch ($laporan) {
-			case 'lhkpn':
-				$data = [
-					'tahun' => $tahun,
-					'lhkpn' => $this->modelLhkpn->cariData($tahun)
-				];
-				echo view('guest/r_lhkpn', $data);
-				break;
-			case 'calk':
-				$data = [
-					'tahun' => $tahun,
-					'calk' => $this->modelCalk->cariData($tahun)
-				];
-				echo view('guest/r_calk', $data);
-				break;
-			case 'dipa':
-				$data = [
-					'tahun' => $tahun,
-					'dipa' => $this->modelDipa->cariData($tahun)
-				];
-				echo view('guest/r_dipa', $data);
-				break;
-			case 'neraca':
-				$data = [
-					'tahun' => $tahun,
-					'neraca' => $this->modelNeraca->cariData($tahun)
-				];
-				echo view('guest/r_neraca', $data);
-				break;
-			case 'rkakl':
-				$data = [
-					'tahun' => $tahun,
-					'rkakl' => $this->modelRkakl->cariData($tahun)
-				];
-				echo view('guest/r_rkakl', $data);
-				break;
-			case 'tahunan':
-				$data = [
-					'tahun' => $tahun,
-					'tahunan' => $this->modelTahunan->cariData($tahun)
-				];
-				echo view('guest/r_tahunan', $data);
-				break;
-			case 'realisasi_anggaran':
-				$data = [
-					'bulan' => strtoupper($bulan),
-					'tahun' => $tahun,
-					'realisasi_anggaran' => $this->modelRealisasiAnggaran->cariData($bulan, $tahun)
-				];
-				echo view('guest/r_realisasi_anggaran', $data);
-				break;
-			case 'aset_inventaris':
-				$data = [
-					'tahun' => $tahun,
-					'aset_inventaris' => $this->modelAsetInventaris->cariData($tahun)
-				];
-				echo view('guest/r_aset_inventaris', $data);
-				break;
-			case 'informasi_publik':
-				$data = [
-					'tahun' => $tahun,
-					'informasi_publik' => $this->modelInformasiPublik->cariData($tahun),
-				];
-				echo view('guest/r_informasi_publik', $data);
-				break;
-			case 'lhkasn':
-				$data = [
-					'tahun' => $tahun,
-					'lhkasn' => $this->modelLhkasn->cariData($tahun)
-				];
-				echo view('guest/r_lhkasn', $data);
-				break;
-			case 'realisasi_pnbp':
-				$data = [
-					'semester' => 'SEMESTER ' . $semester,
-					'tahun' => $tahun,
-					'realisasi_pnbp' => $this->modelRealisasiPnbp->cariData('Semester ' . $semester, $tahun)
-				];
-				echo view('guest/r_realisasi_pnbp', $data);
-				break;
-			case 'biaya_perkara':
-				$data = [
-					'tahun' => $tahun,
-					'biaya_perkara' => $this->modelBiayaPerkara->cariData($tahun)
-				];
-				echo view('guest/r_biaya_perkara', $data);
-				break;
-			case 'keuangan':
-				$data = [
-					'tahun' => $tahun,
-					'keuangan' => $this->modelKeuangan->cariData($tahun)
-				];
-				echo view('guest/r_keuangan', $data);
-				break;
-			case 'lkjip':
-				$data = [
-					'tahun' => $tahun,
-					'lkjip' => $this->modelLkjip->cariData($tahun)
-				];
-				echo view('guest/r_lkjip', $data);
-				break;
-		}
-	}
+    /**
+     * Return available years for a selected report slug.
+     */
+    public function availableYears(string $slug): ResponseInterface
+    {
+        $service = new TransparencyService();
+        $catalog = config(ReportCatalog::class);
+        $def     = $catalog->findBySlug($slug) ?? $catalog->findByLegacyKode($slug);
 
-	public function submit_rating()
-	{
-		if (!$this->validate([
-			'ip' => [
-				'rules' => 'required|is_unique[rating.ip]',
-				'errors' => [
-					'required' => '{field} harus diisi',
-					'is_unique' => 'Rating hanya bisa diberikan 1x. Anda sudah pernah memberikan rating'
-				]
-			],
-			'nama' => [
-				'rules' => 'required',
-				'errors' => [
-					'required' => '{field} harus diisi',
-				]
-			],
-			'rating' => [
-				'rules' => 'required',
-				'errors' => [
-					'required' => '{field} harus diisi',
-				]
-			]
-		])) {
-			return redirect()->to(site_url('/home'))->withInput();
-		}
-		$data = [
-			'ip' => $this->request->getPost('ip'),
-			'nama' => $this->request->getPost('nama'),
-			'rating' => $this->request->getPost('rating'),
-			'keterangan' => $this->request->getPost('keterangan')
-		];
-		$this->modelHome->save($data);
-		session()->setFlashdata('pesan', 'Terima kasih atas masukan yang diberikan.');
-		return redirect()->to(site_url('/home'));
-	}
+        if ($def === null) {
+            return $this->response->setStatusCode(404)->setJSON([
+                'sukses' => false,
+                'pesan'  => 'Jenis laporan tidak ditemukan.',
+                'years'  => [],
+            ]);
+        }
+
+        return $this->response->setJSON([
+            'sukses'      => true,
+            'slug'        => $def['slug'],
+            'period_type' => $def['period_type'],
+            'years'       => $service->getAvailableYears($def['slug']),
+        ]);
+    }
+
+    /**
+     * Render sanitized HTML partial for a guest report search.
+     */
+    public function cariData(): ResponseInterface
+    {
+        $rawLaporan = trim((string) ($this->request->getGet('laporan') ?? ''));
+        $rawTahun   = trim((string) ($this->request->getGet('tahun') ?? ''));
+        $rawBulan   = trim((string) ($this->request->getGet('bulan') ?? ''));
+        $rawSem     = trim((string) ($this->request->getGet('semester') ?? ''));
+
+        $catalog = config(ReportCatalog::class);
+        $def     = $catalog->findBySlug($rawLaporan) ?? $catalog->findByLegacyKode($rawLaporan);
+
+        if ($def === null) {
+            return $this->response->setStatusCode(400)->setBody(
+                view('guest/partials/report_empty', [
+                    'title'          => 'Jenis Laporan Tidak Valid',
+                    'message'        => 'Silakan pilih jenis laporan yang tersedia pada daftar.',
+                    'availableYears' => [],
+                    'slug'           => '',
+                ])
+            );
+        }
+
+        $tahun = ($rawTahun !== '' && ctype_digit($rawTahun)) ? (int) $rawTahun : null;
+        if ($tahun !== null && ($tahun < 2000 || $tahun > 2100)) {
+            $tahun = null;
+        }
+
+        $service = new TransparencyService();
+        $result  = $service->searchReport($def['slug'], $tahun, $rawBulan !== '' ? $rawBulan : null, $rawSem !== '' ? $rawSem : null);
+
+        return $this->response->setBody(
+            view('guest/partials/report_result', [
+                'result' => $result,
+            ])
+        );
+    }
+
+    /**
+     * Submit public satisfaction rating with server-derived IP, strict validation, and rate limiting.
+     */
+    public function submit_rating(): RedirectResponse
+    {
+        return $this->handleRatingSubmission(base_url('/'));
+    }
+
+    protected function handleRatingSubmission(string $redirectUrl): RedirectResponse
+    {
+        if (ENVIRONMENT !== 'testing') {
+            $throttler = service('throttler');
+            $key       = 'rating_submit_' . md5($this->request->getIPAddress());
+            if ($throttler->check($key, 5, 300) === false) {
+                return redirect()->to($redirectUrl)
+                    ->with('active_tab', 'rating')
+                    ->with('error', 'Terlalu banyak pengiriman penilaian. Silakan coba kembali beberapa menit lagi.');
+            }
+        }
+
+        $rules = [
+            'nama' => [
+                'label'  => 'Nama Lengkap',
+                'rules'  => ['required', 'string', 'min_length[2]', 'max_length[120]'],
+                'errors' => [
+                    'required'   => 'Nama lengkap wajib diisi.',
+                    'min_length' => 'Nama lengkap minimal 2 karakter.',
+                ],
+            ],
+            'rating' => [
+                'label'  => 'Penilaian',
+                'rules'  => ['required', 'in_list[1,2,3,4,5]'],
+                'errors' => [
+                    'required' => 'Silakan pilih nilai kepuasan (1 sampai 5).',
+                    'in_list'  => 'Nilai kepuasan harus di antara 1 sampai 5.',
+                ],
+            ],
+            'keterangan' => [
+                'label'  => 'Saran dan Masukan',
+                'rules'  => ['permit_empty', 'string', 'max_length[1000]'],
+            ],
+        ];
+
+        if (! $this->validate($rules)) {
+            return redirect()->to($redirectUrl)
+                ->withInput()
+                ->with('active_tab', 'rating')
+                ->with('errors', $this->validator->getErrors());
+        }
+
+        // Always derive client IP server-side (never trust client-submitted hidden input!)
+        $clientIp    = $this->request->getIPAddress();
+        $ratingModel = new RatingModel();
+
+        $alreadyRated = $ratingModel->where('ip', $clientIp)->countAllResults() > 0;
+        if ($alreadyRated) {
+            return redirect()->to($redirectUrl)
+                ->withInput()
+                ->with('active_tab', 'rating')
+                ->with('error', 'Alamat IP Anda sudah pernah mengirimkan penilaian. Terima kasih atas partisipasi Anda.');
+        }
+
+        $ratingModel->insert([
+            'ip'         => $clientIp,
+            'nama'       => trim((string) $this->request->getPost('nama')),
+            'rating'     => (string) $this->request->getPost('rating'),
+            'keterangan' => trim((string) ($this->request->getPost('keterangan') ?? '')),
+        ]);
+        $ratingModel->invalidateCache();
+
+        return redirect()->to($redirectUrl)
+            ->with('active_tab', 'rating')
+            ->with('success', 'Terima kasih. Penilaian dan masukan Anda telah berhasil disimpan.');
+    }
 }

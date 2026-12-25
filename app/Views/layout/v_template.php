@@ -1,141 +1,96 @@
-<!DOCTYPE html>
-<html>
-
+<!doctype html>
+<html lang="id">
 <head>
     <meta charset="utf-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <title>SIPETA | <?= $child ?></title>
-    <!-- Tell the browser to be responsive to screen width -->
-    <meta content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" name="viewport">
-    <!-- Bootstrap 3.3.7 -->
-    <link rel="stylesheet" href="<?= base_url() ?>/assets/bower_components/bootstrap/dist/css/bootstrap.min.css">
-    <!-- Font Awesome -->
-    <link rel="stylesheet" href="<?= base_url() ?>/assets/bower_components/font-awesome/css/font-awesome.min.css">
-    <!-- Ionicons -->
-    <link rel="stylesheet" href="<?= base_url() ?>/assets/bower_components/Ionicons/css/ionicons.min.css">
-    <!-- DataTables -->
-    <link rel="stylesheet" href="<?= base_url() ?>/assets/bower_components/datatables.net-bs/css/dataTables.bootstrap.min.css">
-    <link rel="stylesheet" href="<?= base_url() ?>/assets/plugins/sweetalert/sweetalert.css">
-    <!-- Select2 -->
-    <link rel="stylesheet" href="<?= base_url() ?>/assets/bower_components/select2/dist/css/select2.min.css">
-    <!-- Theme style -->
-    <link rel="stylesheet" href="<?= base_url() ?>/assets/dist/css/AdminLTE.min.css">
-    <!-- AdminLTE Skins. Choose a skin from the css/skins
-       folder instead of downloading all of them to reduce the load. -->
-    <link rel="stylesheet" href="<?= base_url() ?>/assets/dist/css/skins/_all-skins.min.css">
-
-    <!-- HTML5 Shim and Respond.js IE8 support of HTML5 elements and media queries -->
-    <!-- WARNING: Respond.js doesn't work if you view the page via file:// -->
-    <!--[if lt IE 9]>
-  <script src="https://oss.maxcdn.com/html5shiv/3.7.3/html5shiv.min.js"></script>
-  <script src="https://oss.maxcdn.com/respond/1.4.2/respond.min.js"></script>
-  <![endif]-->
-
-    <!-- Google Font -->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Source+Sans+Pro:300,400,600,700,300italic,400italic,600italic">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-name" content="<?= esc(csrf_token(), 'attr') ?>">
+    <meta name="csrf-token" content="<?= esc(csrf_hash(), 'attr') ?>">
+    <title><?= esc($title ?? 'SIPETA - Pengadilan Agama Gorontalo') ?></title>
+    <link rel="icon" type="image/png" href="<?= esc(base_url('assets/img/favicon-32.png'), 'attr') ?>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="<?= esc(base_url('assets/css/sipeta.css'), 'attr') ?>" rel="stylesheet">
+    <?= $this->renderSection('styles') ?>
 </head>
-<!-- ADD THE CLASS layout-top-nav TO REMOVE THE SIDEBAR. -->
+<body>
+    <a class="skip-link" href="#main-content">Lewati ke konten utama</a>
 
-<body class="hold-transition skin-black-light layout-top-nav">
-    <div class="wrapper">
-        <header class="main-header">
-            <nav class="navbar navbar-static-top">
-                <div class="container">
-                    <div class="navbar-header">
-                        <a href="<?= site_url('/home') ?>" class="navbar-brand"><b>SIPETA</b> </a>
-                        <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#navbar-collapse">
-                            <i class="fa fa-bars"></i>
-                        </button>
+    <header class="sipeta-navbar sticky-top">
+        <?= $this->include('layout/v_nav') ?>
+    </header>
+
+    <main id="main-content" class="py-4">
+        <div class="container">
+            <div id="sipeta-live-alerts" aria-live="polite">
+                <?php if ($msg = session()->getFlashdata('success')) : ?>
+                    <div class="alert alert-sipeta-success alert-dismissible fade show" role="status">
+                        <i class="bi bi-check-circle-fill me-2" aria-hidden="true"></i><?= esc((string) $msg) ?>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup pemberitahuan"></button>
                     </div>
-                    <!-- Collect the nav links, forms, and other content for toggling -->
-                    <div class="collapse navbar-collapse pull-left" id="navbar-collapse">
-                        <?= $this->include('layout/v_nav') ?>
+                <?php endif; ?>
+
+                <?php if ($err = session()->getFlashdata('error')) : ?>
+                    <div class="alert alert-sipeta-danger alert-dismissible fade show" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i><?= esc((string) $err) ?>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup pemberitahuan"></button>
                     </div>
-                    <!-- /.navbar-collapse -->
-                    <!-- Navbar Right Menu -->
-                    <div class="navbar-custom-menu">
-                        <ul class="nav navbar-nav">
-                            <?php if (session()->get('username') == '') : ?>
-                                <li><a href="<?= site_url('/auth') ?>"><i class="fa fa-sign-in"></i> Login</a></li>
-                            <?php else : ?>
-                                <!-- User Account Menu -->
-                                <li class="dropdown user user-menu">
-                                    <!-- Menu Toggle Button -->
-                                    <a href="#" class="dropdown-toggle" data-toggle="dropdown">
-                                        <!-- The user image in the navbar-->
-                                        <img src="<?= session()->get('foto') == null ? site_url('/uploads/foto/default.png') : site_url('/uploads/foto/' . session()->get('foto')) ?>" class="user-image" alt="User Image">
-                                        <!-- hidden-xs hides the username on small devices so only the image appears. -->
-                                        <span class="hidden-xs"><?= session()->get('nama') ?></span>
-                                    </a>
-                                    <ul class="dropdown-menu">
-                                        <!-- The user image in the menu -->
-                                        <li class="user-header">
-                                            <img src="<?= session()->get('foto') == null ? site_url('/uploads/foto/default.png') : site_url('/uploads/foto/' . session()->get('foto')) ?>" class="img-circle" alt="User Image">
-                                            <p>
-                                                <?= session()->get('nama') ?>
-                                                <small><?= session()->get('username') ?></small>
-                                            </p>
-                                        </li>
-                                        <!-- Menu Footer-->
-                                        <li class="user-footer">
-                                            <div class="pull-left"></div>
-                                            <div class="pull-right">
-                                                <a href="<?= site_url('/auth/logout') ?>" class="btn btn-default btn-flat">Sign out</a>
-                                            </div>
-                                        </li>
-                                    </ul>
-                                </li>
-                            <?php endif ?>
+                <?php endif; ?>
+
+                <?php $errors = session()->getFlashdata('errors'); ?>
+                <?php if (is_array($errors) && $errors !== []) : ?>
+                    <div class="alert alert-sipeta-danger alert-dismissible fade show" role="alert">
+                        <p class="fw-semibold mb-1"><i class="bi bi-exclamation-octagon-fill me-2" aria-hidden="true"></i>Terdapat kesalahan pada isian formulir:</p>
+                        <ul class="mb-0 ps-3">
+                            <?php foreach ($errors as $fieldErr) : ?>
+                                <li><?= esc((string) $fieldErr) ?></li>
+                            <?php endforeach; ?>
                         </ul>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup pemberitahuan"></button>
                     </div>
-                    <!-- /.navbar-custom-menu -->
-                </div>
-                <!-- /.container-fluid -->
-            </nav>
-        </header>
-        <!-- Full Width Column -->
-        <div class="content-wrapper">
-            <div class="container">
-                <?= $this->renderSection('contents') ?>
+                <?php endif; ?>
             </div>
-            <!-- /.container -->
-        </div>
-        <!-- /.content-wrapper -->
-        <footer class="main-footer">
-            <div class="container">
-                <div class="pull-right hidden-xs">
-                    <b>Version</b> 1.0
-                </div>
-                <strong>Copyright &copy; 2021-2022 <a href="#">SIPETA - Rahmat Triadi</a>.</strong> All rights
-                reserved.
-            </div>
-            <!-- /.container -->
-        </footer>
-    </div>
-    <!-- ./wrapper -->
-    <!-- jQuery 3 -->
-    <script src="<?= base_url() ?>/assets/bower_components/jquery/dist/jquery.min.js"></script>
-    <!-- Bootstrap 3.3.7 -->
-    <script src="<?= base_url() ?>/assets/bower_components/bootstrap/dist/js/bootstrap.min.js"></script>
-    <!-- DataTables -->
-    <script src="<?= base_url() ?>/assets/bower_components/datatables.net/js/jquery.dataTables.min.js"></script>
-    <script src="<?= base_url() ?>/assets/bower_components/datatables.net-bs/js/dataTables.bootstrap.min.js"></script>
-    <script src="<?= base_url() ?>/assets/plugins/sweetalert/sweetalert.js"></script>
-    <!-- Select2 -->
-    <script src="<?= base_url() ?>/assets/bower_components/select2/dist/js/select2.full.min.js"></script>
-    <script src="<?= base_url() ?>/assets/plugins/chart.js/Chart.min.js"></script>
-    <script src="<?= base_url() ?>/assets/plugins/chart.js/utils.js"></script>
-    <!-- SlimScroll -->
-    <script src="<?= base_url() ?>/assets/bower_components/jquery-slimscroll/jquery.slimscroll.min.js"></script>
-    <!-- FastClick -->
-    <script src="<?= base_url() ?>/assets/bower_components/fastclick/lib/fastclick.js"></script>
-    <!-- AdminLTE App -->
-    <script src="<?= base_url() ?>/assets/dist/js/adminlte.min.js"></script>
-    <!-- AdminLTE for demo purposes -->
-    <script src="<?= base_url() ?>/assets/dist/js/demo.js"></script>
-    <!-- page script -->
-    <script src="<?= base_url() ?>/assets/mycustom.js"></script>
-    <script src="<?= $js ?>"></script>
-</body>
 
+            <?= $this->renderSection('content') ?>
+        </div>
+    </main>
+
+    <!-- Reusable Accessible Delete Confirmation Modal -->
+    <div class="modal fade" id="sipeta-confirm-modal" tabindex="-1" aria-labelledby="sipeta-confirm-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form id="sipeta-confirm-form" method="post" action="#">
+                    <?= csrf_field() ?>
+                    <div class="modal-header">
+                        <h2 class="modal-title fs-5" id="sipeta-confirm-title">Konfirmasi Penghapusan</h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup dialog"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="mb-0" id="sipeta-confirm-message">Apakah Anda yakin ingin menghapus data ini?</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-danger" id="sipeta-confirm-submit">Ya, Hapus Data</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <footer class="sipeta-footer py-3 mt-auto">
+        <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span>&copy; <?= esc(date('Y')) ?> Pengadilan Agama Gorontalo. Sistem Informasi Pelaporan Transparansi (SIPETA).</span>
+            <div class="d-flex gap-3">
+                <a class="link-secondary text-decoration-none" href="<?= esc(base_url('/'), 'attr') ?>">Portal Publik</a>
+                <a class="link-secondary text-decoration-none" href="<?= esc(base_url('api/docs'), 'attr') ?>">Dokumentasi API v1</a>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous" defer></script>
+    <script src="<?= esc(base_url('assets/js/sipeta-crud.js'), 'attr') ?>" defer></script>
+    <?= $this->renderSection('scripts') ?>
+</body>
 </html>

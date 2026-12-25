@@ -2,49 +2,57 @@
 
 namespace Config;
 
-class Validation
+use CodeIgniter\Config\BaseConfig;
+use CodeIgniter\Validation\StrictRules\CreditCardRules;
+use CodeIgniter\Validation\StrictRules\FileRules;
+use CodeIgniter\Validation\StrictRules\FormatRules;
+use CodeIgniter\Validation\StrictRules\Rules;
+
+class Validation extends BaseConfig
 {
-	//--------------------------------------------------------------------
-	// Setup
-	//--------------------------------------------------------------------
+    // --------------------------------------------------------------------
+    // Setup
+    // --------------------------------------------------------------------
 
-	/**
-	 * Stores the classes that contain the
-	 * rules that are available.
-	 *
-	 * @var array
-	 */
-	public $ruleSets = [
-		\CodeIgniter\Validation\Rules::class,
-		\CodeIgniter\Validation\FormatRules::class,
-		\CodeIgniter\Validation\FileRules::class,
-		\CodeIgniter\Validation\CreditCardRules::class,
-	];
+    /**
+     * Stores the classes that contain the
+     * rules that are available.
+     *
+     * @var list<string>
+     */
+    public array $ruleSets = [
+        Rules::class,
+        FormatRules::class,
+        FileRules::class,
+        CreditCardRules::class,
+    ];
 
-	/**
-	 * Specifies the views that are used to display the
-	 * errors.
-	 *
-	 * @var array
-	 */
-	public $templates = [
-		'list'   => 'CodeIgniter\Validation\Views\list',
-		'single' => 'CodeIgniter\Validation\Views\single',
-	];
+    /**
+     * Specifies the views that are used to display the
+     * errors.
+     *
+     * @var array<string, string>
+     */
+    public array $templates = [
+        'list'   => 'CodeIgniter\Validation\Views\list',
+        'single' => 'CodeIgniter\Validation\Views\single',
+    ];
 
-	//--------------------------------------------------------------------
-	// Rules
-	//--------------------------------------------------------------------
-
-	public $import = [
-		'fileexcel' => 'uploaded[fileexcel]|ext_in[fileexcel,xls,xlsx]|max_size[fileexcel,1000]',
-	];
-
-	public $import_errors = [
-		'fileexcel' => [
-			'ext_in'    => 'File Excel hanya boleh diisi dengan xls atau xlsx.',
-			'max_size'  => 'File Excel maksimal 1mb',
-			'uploaded'  => 'File Excel wajib diisi'
-		]
-	];
+    // --------------------------------------------------------------------
+    // Rules
+    // --------------------------------------------------------------------
+    /**
+     * @var array<string, array<string, mixed>>
+     */
+    public array $fileexcel = [
+        'fileexcel' => [
+            'rules'  => 'uploaded[fileexcel]|max_size[fileexcel,2048]|ext_in[fileexcel,xls,xlsx]|mime_in[fileexcel,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/zip,application/octet-stream]',
+            'errors' => [
+                'uploaded' => 'File Excel wajib diunggah.',
+                'max_size' => 'Ukuran file Excel maksimal 2 MB.',
+                'ext_in'   => 'Format file harus berakhiran .xls atau .xlsx.',
+                'mime_in'  => 'Tipe MIME file tidak valid untuk dokumen Excel.',
+            ],
+        ],
+    ];
 }

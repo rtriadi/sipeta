@@ -1,113 +1,202 @@
-<?php namespace Config;
+<?php
 
-// Create a new instance of our RouteCollection class.
-$routes = Services::routes();
-
-// Load the system's routing file first, so that the app and ENVIRONMENT
-// can override as needed.
-if (file_exists(SYSTEMPATH . 'Config/Routes.php'))
-{
-	require SYSTEMPATH . 'Config/Routes.php';
-}
+use CodeIgniter\Router\RouteCollection;
 
 /**
- * --------------------------------------------------------------------
- * Router Setup
- * --------------------------------------------------------------------
- */
-$routes->setDefaultNamespace('App\Controllers');
-$routes->setDefaultController('Home');
-$routes->setDefaultMethod('index');
-$routes->setTranslateURIDashes(false);
-$routes->set404Override();
-$routes->setAutoRoute(true);
-
-/**
- * --------------------------------------------------------------------
- * Route Definitions
- * --------------------------------------------------------------------
+ * @var RouteCollection $routes
  */
 
-// We get a performance increase by specifying the default
-// route since we don't have to scan directories.
-$routes->get('/home', 'Home::index');
-$routes->get('/informasi/(:num)', 'Informasi::index/$1');
-//
-$routes->get('/keuanganperkara', 'KeuanganPerkara::index');
-$routes->post('/keuanganperkara/importExcel', 'KeuanganPerkara::importExcel');
-//
-$routes->get('/realisasianggaran', 'RealisasiAnggaran::index');
-$routes->post('/realisasianggaran/show', 'RealisasiAnggaran::show');
-$routes->post('/realisasianggaran/edit/(:num)', 'RealisasiAnggaran::edit/$1');
-$routes->post('/realisasianggaran/store', 'RealisasiAnggaran::store');
-$routes->post('/realisasianggaran/update', 'RealisasiAnggaran::update');
-$routes->post('/realisasianggaran/destroy', 'RealisasiAnggaran::destroy');
-$routes->get('/realisasianggaran/detail/(:num)', 'RealisasiAnggaran::detail/$1');
-$routes->post('/realisasianggaran/delete/(:num)', 'RealisasiAnggaran::delete/$1');
-$routes->post('/realisasianggaran/importExcel/(:num)', 'RealisasiAnggaran::importExcel/$1');
-//
-$routes->get('/realisasipnbp', 'RealisasiPnbp::index');
-$routes->post('/realisasipnbp/show', 'RealisasiPnbp::show');
-$routes->post('/realisasipnbp/edit/(:num)', 'RealisasiPnbp::edit/$1');
-$routes->post('/realisasipnbp/store', 'RealisasiPnbp::store');
-$routes->post('/realisasipnbp/update', 'RealisasiPnbp::update');
-$routes->post('/realisasipnbp/destroy', 'RealisasiPnbp::destroy');
-$routes->get('/realisasipnbp/detail/(:num)', 'RealisasiPnbp::detail/$1');
-$routes->post('/realisasipnbp/delete/(:num)', 'RealisasiPnbp::delete/$1');
-$routes->post('/realisasipnbp/importExcel/(:num)', 'RealisasiPnbp::importExcel/$1');
-//
-$routes->get('/asetinventaris', 'AsetInventaris::index');
-$routes->post('/asetinventaris/show', 'AsetInventaris::show');
-$routes->post('/asetinventaris/edit/(:num)', 'AsetInventaris::edit/$1');
-$routes->post('/asetinventaris/store', 'AsetInventaris::store');
-$routes->post('/asetinventaris/update', 'AsetInventaris::update');
-$routes->post('/asetinventaris/destroy', 'AsetInventaris::destroy');
-//
-$routes->get('/pangkatgol', 'PangkatGol::index');
-$routes->post('/pangkatgol/save', 'PangkatGol::save');
-$routes->post('/pangkatgol/update', 'PangkatGol::update');
-$routes->get('/pangkatgol/delete/(:num)', 'PangkatGol::delete/$1');
-//
-$routes->get('/informasipublik', 'InformasiPublik::index');
-$routes->post('/informasipublik/show', 'InformasiPublik::show');
-$routes->post('/informasipublik/edit/(:num)', 'InformasiPublik::edit/$1');
-$routes->post('/informasipublik/store', 'InformasiPublik::store');
-$routes->post('/informasipublik/update', 'InformasiPublik::update');
-$routes->post('/informasipublik/destroy', 'InformasiPublik::destroy');
-$routes->get('/informasipublik/detail/(:num)', 'InformasiPublik::detail/$1');
-$routes->post('/informasipublik/delete/(:num)', 'InformasiPublik::delete/$1');
-$routes->post('/informasipublik/tambah', 'InformasiPublik::tambah');
-$routes->post('/informasipublik/ubah', 'InformasiPublik::ubah');
-$routes->post('/informasipublik/hapus/(:num)', 'InformasiPublik::hapus/$1');
-//
-$routes->get('/biayaperkara', 'BiayaPerkara::index');
-$routes->post('/biayaperkara/show', 'BiayaPerkara::show');
-$routes->post('/biayaperkara/edit/(:num)', 'BiayaPerkara::edit/$1');
-$routes->post('/biayaperkara/store', 'BiayaPerkara::store');
-$routes->post('/biayaperkara/update', 'BiayaPerkara::update');
-$routes->post('/biayaperkara/destroy', 'BiayaPerkara::destroy');
-$routes->get('/biayaperkara/detail/(:num)', 'BiayaPerkara::detail/$1');
-$routes->post('/biayaperkara/delete/(:num)', 'BiayaPerkara::delete/$1');
-$routes->post('/biayaperkara/tambah', 'BiayaPerkara::tambah');
-$routes->post('/biayaperkara/ubah', 'BiayaPerkara::ubah');
-$routes->post('/biayaperkara/hapus/(:num)', 'BiayaPerkara::hapus/$1');
-//
-$routes->get('/listapi', 'ListApi::index');
-$routes->resource('api');
-/**
- * --------------------------------------------------------------------
- * Additional Routing
- * --------------------------------------------------------------------
- *
- * There will often be times that you need additional routing and you
- * need it to be able to override any defaults in this file. Environment
- * based routes is one such time. require() additional route files here
- * to make that happen.
- *
- * You will have access to the $routes object within that file without
- * needing to reload it.
- */
-if (file_exists(APPPATH . 'Config/' . ENVIRONMENT . '/Routes.php'))
-{
-	require APPPATH . 'Config/' . ENVIRONMENT . '/Routes.php';
-}
+// -------------------------------------------------------------------------
+// Public Guest Transparency Portal & Embeddable Widget
+// -------------------------------------------------------------------------
+$routes->get('/', 'Home::index');
+$routes->get('home', 'Home::index');
+$routes->get('home/cariData', 'Home::cariData');
+$routes->get('home/getRating', 'Home::getRating');
+$routes->get('home/years/(:segment)', 'Home::availableYears/$1');
+$routes->post('home/submit_rating', 'Home::submit_rating');
+
+$routes->get('informasi', 'Informasi::index');
+$routes->get('informasi/(:segment)', 'Informasi::index/$1');
+$routes->get('informasi/cariData', 'Home::cariData');
+$routes->get('informasi/getRating', 'Home::getRating');
+$routes->post('informasi/submit_rating', 'Informasi::submit_rating');
+
+// API Documentation UI
+$routes->get('listapi', 'ListApi::index');
+$routes->get('api/docs', 'ListApi::index');
+
+// -------------------------------------------------------------------------
+// Authentication (Web)
+// -------------------------------------------------------------------------
+$routes->get('auth', 'Auth::index');
+$routes->post('auth/cek_login', 'Auth::cek_login');
+$routes->post('auth/logout', 'Auth::logout', ['filter' => 'auth']);
+
+// -------------------------------------------------------------------------
+// Authenticated Monitoring (Admin & Monitor Roles)
+// -------------------------------------------------------------------------
+$routes->group('monitoring', ['filter' => ['auth', 'role:admin,monitor']], static function (RouteCollection $routes): void {
+    $routes->get('/', 'Monitoring::index');
+    $routes->get('cariData', 'Monitoring::cariData');
+    $routes->get('cariData/(:num)', 'Monitoring::cariData/$1');
+});
+
+// -------------------------------------------------------------------------
+// Authenticated Admin Panel (Server-Side RBAC: Admin Only, Explicit Verbs)
+// -------------------------------------------------------------------------
+$routes->group('', ['filter' => ['auth', 'role:admin']], static function (RouteCollection $routes): void {
+    // Master Data: Pengguna, Jabatan, Pangkat/Golongan, Rating
+    $routes->get('pengguna', 'Pengguna::index');
+    $routes->get('pengguna/create', 'Pengguna::create');
+    $routes->post('pengguna/store', 'Pengguna::store');
+    $routes->get('pengguna/edit/(:num)', 'Pengguna::edit/$1');
+    $routes->post('pengguna/update', 'Pengguna::update');
+    $routes->post('pengguna/destroy/(:num)', 'Pengguna::destroy/$1');
+
+    $routes->get('jabatan', 'Jabatan::index');
+    $routes->post('jabatan/save', 'Jabatan::save');
+    $routes->post('jabatan/update', 'Jabatan::update');
+    $routes->post('jabatan/delete/(:num)', 'Jabatan::delete/$1');
+
+    $routes->get('pangkatgol', 'PangkatGol::index');
+    $routes->post('pangkatgol/save', 'PangkatGol::save');
+    $routes->post('pangkatgol/update', 'PangkatGol::update');
+    $routes->post('pangkatgol/delete/(:num)', 'PangkatGol::delete/$1');
+
+    $routes->get('rating', 'Rating::index');
+    $routes->post('rating/update', 'Rating::update');
+    $routes->post('rating/delete/(:num)', 'Rating::delete/$1');
+
+    // Flat AJAX-CRUD Reports (GET for reads, POST for mutations)
+    $flatModules = [
+        'asetinventaris' => 'AsetInventaris',
+        'lhkasn'         => 'Lhkasn',
+        'lkjip'          => 'Lkjip',
+        'tahunan'        => 'Tahunan',
+        'keuangan'       => 'Keuangan',
+        'pengaduan'      => 'Pengaduan',
+    ];
+    foreach ($flatModules as $prefix => $ctrl) {
+        $routes->get($prefix, "{$ctrl}::index");
+        $routes->get("{$prefix}/show", "{$ctrl}::show");
+        $routes->post("{$prefix}/show", "{$ctrl}::show");
+        $routes->post("{$prefix}/store", "{$ctrl}::store");
+        $routes->get("{$prefix}/edit", "{$ctrl}::edit");
+        $routes->post("{$prefix}/edit", "{$ctrl}::edit");
+        $routes->post("{$prefix}/update", "{$ctrl}::update");
+        $routes->post("{$prefix}/destroy", "{$ctrl}::destroy");
+    }
+
+    // Keuangan Perkara (Excel Import + Delete)
+    $routes->get('keuanganperkara', 'KeuanganPerkara::index');
+    $routes->post('keuanganperkara/importExcel', 'KeuanganPerkara::importExcel');
+    $routes->post('keuanganperkara/destroy/(:num)', 'KeuanganPerkara::destroy/$1');
+
+    // Legacy alias PermohonanInformasi -> InformasiPublik
+    $routes->get('permohonaninformasi', 'PermohonanInformasi::index');
+
+    // Parent + Manual Detail Link Reports
+    $detailLinkModules = [
+        'dipa'            => 'Dipa',
+        'rkakl'           => 'Rkakl',
+        'calk'            => 'Calk',
+        'neraca'          => 'Neraca',
+        'lhkpn'           => 'Lhkpn',
+        'biayaperkara'    => 'BiayaPerkara',
+        'informasipublik' => 'InformasiPublik',
+    ];
+    foreach ($detailLinkModules as $prefix => $ctrl) {
+        $routes->get($prefix, "{$ctrl}::index");
+        $routes->get("{$prefix}/show", "{$ctrl}::show");
+        $routes->post("{$prefix}/show", "{$ctrl}::show");
+        $routes->post("{$prefix}/store", "{$ctrl}::store");
+        $routes->get("{$prefix}/edit", "{$ctrl}::edit");
+        $routes->post("{$prefix}/edit", "{$ctrl}::edit");
+        $routes->post("{$prefix}/update", "{$ctrl}::update");
+        $routes->post("{$prefix}/destroy", "{$ctrl}::destroy");
+        $routes->get("{$prefix}/detail/(:num)", "{$ctrl}::detail/$1");
+        $routes->post("{$prefix}/tambah", "{$ctrl}::tambah");
+        $routes->post("{$prefix}/ubah", "{$ctrl}::ubah");
+        $routes->post("{$prefix}/hapus/(:num)", "{$ctrl}::hapus/$1");
+    }
+
+    // Parent + Excel Detail Reports (Realisasi Anggaran & Realisasi PNBP)
+    $excelDetailModules = [
+        'realisasianggaran' => 'RealisasiAnggaran',
+        'realisasipnbp'     => 'RealisasiPnbp',
+    ];
+    foreach ($excelDetailModules as $prefix => $ctrl) {
+        $routes->get($prefix, "{$ctrl}::index");
+        $routes->get("{$prefix}/show", "{$ctrl}::show");
+        $routes->post("{$prefix}/show", "{$ctrl}::show");
+        $routes->post("{$prefix}/store", "{$ctrl}::store");
+        $routes->get("{$prefix}/edit", "{$ctrl}::edit");
+        $routes->post("{$prefix}/edit", "{$ctrl}::edit");
+        $routes->post("{$prefix}/update", "{$ctrl}::update");
+        $routes->post("{$prefix}/destroy", "{$ctrl}::destroy");
+        $routes->get("{$prefix}/detail/(:num)", "{$ctrl}::detail/$1");
+        $routes->post("{$prefix}/importExcel", "{$ctrl}::importExcel");
+        $routes->post("{$prefix}/delete/(:num)", "{$ctrl}::delete/$1");
+    }
+});
+
+// -------------------------------------------------------------------------
+// Backward-Compatible Legacy API Adapter (GET ONLY + Deprecation Headers)
+// -------------------------------------------------------------------------
+$routes->get('api', 'Api::index');
+
+// -------------------------------------------------------------------------
+// REST API v1 (/api/v1/*)
+// -------------------------------------------------------------------------
+$routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static function (RouteCollection $routes): void {
+    // OpenAPI Specification
+    $routes->get('openapi.yaml', 'DocsController::specYaml');
+    $routes->get('openapi', 'DocsController::specYaml');
+
+    // Authentication (Token Issuance & Lifecycle)
+    $routes->post('auth/login', 'AuthController::login');
+    $routes->get('auth/me', 'AuthController::me', ['filter' => 'api_auth']);
+    $routes->post('auth/logout', 'AuthController::logout', ['filter' => 'api_auth']);
+
+    // Ratings (Public summary & submission; Admin moderation)
+    $routes->get('ratings/summary', 'RatingsController::summary');
+    $routes->post('ratings', 'RatingsController::create');
+    $routes->get('ratings', 'RatingsController::index', ['filter' => 'api_auth:admin']);
+    $routes->delete('ratings/(:num)', 'RatingsController::delete/$1', ['filter' => 'api_auth:admin']);
+
+    // Monitoring (Monitor + Admin)
+    $routes->get('monitoring/completeness', 'MonitoringController::completeness', ['filter' => 'api_auth:admin,monitor']);
+
+    // Admin Users & Master Lookups
+    $routes->get('users', 'UsersController::index', ['filter' => 'api_auth:admin']);
+    $routes->get('users/(:num)', 'UsersController::show/$1', ['filter' => 'api_auth:admin']);
+    $routes->delete('users/(:num)', 'UsersController::delete/$1', ['filter' => 'api_auth:admin']);
+    $routes->get('jabatan', 'UsersController::jabatan', ['filter' => 'api_auth:admin']);
+    $routes->get('pangkat-gol', 'UsersController::pangkatGol', ['filter' => 'api_auth:admin']);
+
+    // Discovery Catalog
+    $routes->get('reports', 'ReportsController::catalog');
+
+    // All 16 RESTful Transparency Report Resources (both /api/v1/{slug} and /api/v1/reports/{slug})
+    $slugs = [
+        'dipa', 'rkakl', 'neraca', 'calk', 'realisasi-anggaran', 'realisasi-pnbp', 'keuangan',
+        'biaya-perkara', 'keuangan-perkara', 'informasi-publik', 'pengaduan',
+        'tahunan', 'lkjip', 'aset-inventaris', 'lhkpn', 'lhkasn',
+    ];
+
+    foreach ($slugs as $slug) {
+        // Public Read Endpoints
+        $routes->get($slug, "ReportsController::index/{$slug}");
+        $routes->get("{$slug}/(:num)", "ReportsController::show/{$slug}/$1");
+        $routes->get("{$slug}/(:num)/details", "ReportsController::listDetails/{$slug}/$1");
+
+        // Admin Write Endpoints
+        $routes->post($slug, "ReportsController::create/{$slug}", ['filter' => 'api_auth:admin']);
+        $routes->put("{$slug}/(:num)", "ReportsController::update/{$slug}/$1", ['filter' => 'api_auth:admin']);
+        $routes->patch("{$slug}/(:num)", "ReportsController::update/{$slug}/$1", ['filter' => 'api_auth:admin']);
+        $routes->delete("{$slug}/(:num)", "ReportsController::delete/{$slug}/$1", ['filter' => 'api_auth:admin']);
+        $routes->post("{$slug}/(:num)/details", "ReportsController::createDetail/{$slug}/$1", ['filter' => 'api_auth:admin']);
+        $routes->delete("{$slug}/(:num)/details/(:num)", "ReportsController::deleteDetail/{$slug}/$1/$2", ['filter' => 'api_auth:admin']);
+    }
+});

@@ -6,19 +6,15 @@ use CodeIgniter\Model;
 
 class LhkpnDetailModel extends Model
 {
-    protected $table = 'lhkpn_detail';
-    protected $primaryKey = 'id';
-    protected $returnType = 'array';
-    protected $allowedFields = ['id_lhkpn', 'nama', 'jabatan', 'laporan'];
+    protected $table         = 'lhkpn_detail';
+    protected $primaryKey    = 'id';
+    protected $returnType    = 'array';
     protected $useTimestamps = true;
-    protected $createdField  = 'created_at';
-    protected $updatedField  = 'updated_at';
+    protected $allowedFields = ['id_lhkpn', 'nama', 'jabatan', 'laporan'];
 
-    public function get($id_lhkpn)
+    /** @return list<array<string, mixed>> */
+    public function findByParent(int $parentId): array
     {
-        return $this->db->table('lhkpn_detail')
-            ->where('id_lhkpn', $id_lhkpn)
-            ->get()
-            ->getResultArray();
+        return $this->where('id_lhkpn', $parentId)->orderBy('id', 'ASC')->findAll();
     }
 }

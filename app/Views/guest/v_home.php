@@ -1,213 +1,285 @@
 <?= $this->extend('layout/v_template') ?>
-<?= $this->section('contents') ?>
-<section class="content-header">
-	<!-- <h1>
-		<?= $parent ?>
-		<small></small>
-	</h1>
-	<ol class="breadcrumb">
-		<li class="active"><a href="#"><i class="fa fa-dashboard"></i> <?= $parent ?></a></li>
-	</ol> -->
-</section>
-<section class="content">
-	<div class="callout callout-info">
-		<h4>Selamat Datang!</h4>
-		<p>
-			Sistem Informasi Pendukung Data Transparansi (SIPETA) adalah aplikasi pendukung web <a href="https://www.pa-gorontalo.go.id" target="_blank">https://www.pa-gorontalo.go.id</a> yang membantu dalam pelayanan informasi data transparansi dengan mudah dan cepat di Pengadilan Agama Gorontalo. <br>
-			Daftar Menu Layanan Informasi Yang Telah Didukung Aplikasi IS :
-		<ol>
-			<b>
-				<li>LHKPN</li>
-				<li>CALK</li>
-				<li>DIPA</li>
-				<li>Neraca</li>
-				<li>RKAK-L</li>
-				<li>Laporan Tahunan</li>
-				<li>Laporan Realisasi Anggaran</li>
-				<li>Daftar Aset dan Inventaris</li>
-				<li>Laporan Pelayanan Informasi Publik</li>
-				<li>LHKASN</li>
-				<li>Realisasi PNBP</li>
-				<li>Laporan Biaya Perkara</li>
-				<li>Laporan Keuangan</li>
-				<li>LKjIP</li>
-				<li>Rating Aplikasi</li>
-			</b>
-		</ol>
-		</p>
-	</div>
-	<?php if (session()->getFlashdata('pesan')) : ?>
-		<div class="alert alert-success background-success">
-			<button type="button" class="close" data-dismiss="alert" aria-label="Close">
-				<i class="icofont icofont-close-line-circled text-white"></i>
-			</button>
-			<strong>(SUCCESS)</strong> <?= session()->getFlashdata('pesan') ?>
-		</div>
-	<?php endif ?>
-	<?php if ($validation->getErrors()) : ?>
-		<div class="alert alert-danger background-danger">
-			<button type="button" class="close" data-dismiss="alert" aria-label="Close">
-				<i class="icofont icofont-close-line-circled text-white"></i>
-			</button>
-			<strong>(FAILED)</strong><br>
-			<?php foreach ($validation->getErrors() as $error) : ?>
-				<?= $error . '<br>' ?>
-			<?php endforeach ?>
-		</div>
-	<?php endif ?>
-	<div class="row">
-		<div class="col-md-12">
-			<div class="nav-tabs-custom">
-				<ul class="nav nav-tabs">
-					<li class="active"><a href="#listLaporan" data-toggle="tab">Laporan</a></li>
-					<li><a href="#rating" data-toggle="tab">Rating Aplikasi</a></li>
-					<li class="pull-right"><a href="#" class="text-muted"><i class="fa fa-gear"></i></a></li>
-				</ul>
-				<div class="tab-content">
-					<div class="tab-pane active" id="listLaporan">
-						<b>Petunjuk pencarian laporan:</b>
-						<p>Pilih <code>Laporan, Semester, Bulan dan Tahun</code> di kolom pencarian. Jika muncul pemberitahuan berwarna merah, menandakan bahwa data tersebut belum ada.</p>
-						<form id="formPencarian">
-							<fieldset>
-								<div class="row">
-									<div class="col-md-6">
-										<div class="form-group">
-											<label class="control-label">Daftar Laporan</label>
-											<select id="laporan" name="laporan" class="form-control">
-												<option value="">--Pilih Laporan--</option>
-												<option value="lhkpn">LHKPN</option>
-												<option value="calk">CALK</option>
-												<option value="dipa">DIPA</option>
-												<option value="neraca">NERACA</option>
-												<option value="rkakl">RKAK-L</option>
-												<option value="tahunan">Laporan Tahunan</option>
-												<option value="realisasi_anggaran">Laporan Realisasi Anggaran</option>
-												<option value="aset_inventaris">Daftar Aset dan Inventaris</option>
-												<option value="informasi_publik">Laporan Pelayanan Informasi Publik</option>
-												<option value="lhkasn">LHKASN</option>
-												<option value="realisasi_pnbp">Realisasi PNBP</option>
-												<option value="biaya_perkara">Laporan Biaya Perkara</option>
-												<option value="keuangan">Laporan Keuangan</option>
-												<option value="lkjip">LKjIP</option>
-											</select>
-										</div>
-									</div>
-									<div class="col-md-2">
-										<div class="form-group">
-											<label class="control-label">Semester</label>
-											<select id="semester" name="semester" class="form-control">
-												<option value="I">Semester I</option>
-												<option value="II">Semester II</option>
-											</select>
-										</div>
-									</div>
-									<div class="col-md-2">
-										<div class="form-group">
-											<label class="control-label">Bulan</label>
-											<select id="bulan" name="bulan" class="form-control">
-												<option value="Januari">Januari</option>
-												<option value="Februari">Februari</option>
-												<option value="Maret">Maret</option>
-												<option value="April">April</option>
-												<option value="Mei">Mei</option>
-												<option value="Juni">Juni</option>
-												<option value="Juli">Juli</option>
-												<option value="Agustus">Agustus</option>
-												<option value="September">September</option>
-												<option value="Oktober">Oktober</option>
-												<option value="November">November</option>
-												<option value="Desember">Desember</option>
-											</select>
-										</div>
-									</div>
-									<div class="col-md-2">
-										<div class="form-group">
-											<label class="control-label">Tahun</label>
-											<input id="tahun" type="number" name="tahun" class="form-control" min="2010" value="<?= date('Y') ?>">
-										</div>
-									</div>
-									<!-- <div class="col-md-2">
-										<div class="form-group">
-											<label class="control-label">-</label>
-											<button id="cariData" type="button" class="btn btn-sm btn-block btn-success"><i class="fa fa-search"></i> Cari Data</button>
-										</div>
-									</div> -->
-								</div>
-							</fieldset>
-						</form>
-						<div id="container" class="table-responsive"></div>
-					</div>
-					<div class="tab-pane" id="rating">
-						<b>Petunjuk pemberian rating:</b>
-						<p>Masukan <code>Nama Lengkap</code> dan Pilih <code>Rating</code> sesuai tingkat kemudahan informasi yang anda dapat dengan Aplikasi. Kemudian tekan tombol <code>Simpan</code></p>
-						<form id="formRating" action="<?= site_url('home/submit_rating') ?>" method="POST">
-							<?= csrf_field() ?>
-							<?php
-							function getUserIP()
-							{
-								// Get real visitor IP behind CloudFlare network
-								if (isset($_SERVER["HTTP_CF_CONNECTING_IP"])) {
-									$_SERVER['REMOTE_ADDR'] = $_SERVER["HTTP_CF_CONNECTING_IP"];
-									$_SERVER['HTTP_CLIENT_IP'] = $_SERVER["HTTP_CF_CONNECTING_IP"];
-								}
-								$client  = @$_SERVER['HTTP_CLIENT_IP'];
-								$forward = @$_SERVER['HTTP_X_FORWARDED_FOR'];
-								$remote  = $_SERVER['REMOTE_ADDR'];
 
-								if (filter_var($client, FILTER_VALIDATE_IP)) {
-									$ip = $client;
-								} elseif (filter_var($forward, FILTER_VALIDATE_IP)) {
-									$ip = $forward;
-								} else {
-									$ip = $remote;
-								}
-								return $ip;
-							}
-							?>
-							<fieldset>
-								<div class="row">
-									<div class="col-md-6">
-										<div class="form-group">
-											<label class="control-label">Nama Lengkap</label>
-											<input type="hidden" name="ip" id="ip" class="form-control" value="<?= getUserIP() ?>" readonly>
-											<input type="text" name="nama" id="nama" class="form-control" value="<?= old('nama') ?>">
-										</div>
-										<div class="form-group">
-											<label class="control-label">Rating</label>
-											<select id="rating" name="rating" class="form-control">
-												<option value="">[Pilih Rating]</option>
-												<option value="1" <?= old('rating') == '1' ? 'selected' : null ?>>Sangat Sulit</option>
-												<option value="2" <?= old('rating') == '2' ? 'selected' : null ?>>Sulit</option>
-												<option value="3" <?= old('rating') == '3' ? 'selected' : null ?>>Biasa</option>
-												<option value="4" <?= old('rating') == '4' ? 'selected' : null ?>>Mudah</option>
-												<option value="5" <?= old('rating') == '5' ? 'selected' : null ?>>Sangat Mudah</option>
-											</select>
-										</div>
-										<div class="form-group">
-											<label class="control-label">Saran / Masukkan</label>
-											<textarea name="keterangan" id="keterangan" cols="30" rows="10" class="form-control"><?= old('keterangan') ?></textarea>
-										</div>
-									</div>
-									<div class="col-md-6">
-										<div style="width: 75%;">
-											<canvas id="canvas" height="300px"></canvas>
-										</div>
-									</div>
-								</div>
-								<div class="row">
-									<div class="col-md-12">
-										<div class="form-group">
-											<label class="control-label">-</label>
-											<button id="simpan" type="submit" class="btn btn-sm btn-block btn-success"><i class="fa fa-save"></i> Simpan</button>
-										</div>
-									</div>
-								</div>
-							</fieldset>
-						</form>
-					</div>
-				</div>
-			</div>
-		</div>
-	</div>
+<?= $this->section('content') ?>
+<?php
+$activeTab = $activeTab ?? 'laporan';
+$defaultSlug = 'dipa';
+$totalAll = 0;
+foreach ($catalogStats as $st) {
+    $totalAll += (int) ($st['total'] ?? 0);
+}
+?>
+
+<section class="sipeta-hero rounded-3 p-4 p-md-5 mb-4">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+            <h1 class="h2 fw-bold mb-2">Portal Transparansi Pengadilan Agama Gorontalo</h1>
+            <p class="mb-0">
+                Akses langsung dokumen anggaran, laporan keuangan, kinerja SAKIP, kepatuhan LHKPN/LHKASN, dan layanan informasi publik dalam satu tempat.
+            </p>
+        </div>
+        <div class="col-lg-4 text-lg-end">
+            <div class="d-inline-flex flex-column align-items-lg-end gap-1">
+                <span class="small opacity-75">Total Arsip Terpublikasi</span>
+                <span class="h3 fw-bold mb-0"><?= esc(number_format($totalAll, 0, ',', '.')) ?> Dokumen</span>
+                <span class="small opacity-75"><?= esc((string) count($reports)) ?> Kategori Transparansi</span>
+            </div>
+        </div>
+    </div>
 </section>
+
+<div id="sipeta-portal" data-base-url="<?= esc(rtrim(base_url('/'), '/'), 'attr') ?>">
+    <ul class="nav nav-tabs mb-4" id="portalTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button
+                class="nav-link <?= $activeTab !== 'rating' ? 'active' : '' ?>"
+                id="tab-laporan-btn"
+                data-bs-toggle="tab"
+                data-bs-target="#pane-laporan"
+                type="button"
+                role="tab"
+                aria-controls="pane-laporan"
+                aria-selected="<?= $activeTab !== 'rating' ? 'true' : 'false' ?>"
+            >
+                <i class="bi bi-file-earmark-text me-1" aria-hidden="true"></i> Dokumen Transparansi
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button
+                class="nav-link <?= $activeTab === 'rating' ? 'active' : '' ?>"
+                id="tab-rating-btn"
+                data-bs-toggle="tab"
+                data-bs-target="#pane-rating"
+                type="button"
+                role="tab"
+                aria-controls="pane-rating"
+                aria-selected="<?= $activeTab === 'rating' ? 'true' : 'false' ?>"
+            >
+                <i class="bi bi-star-half me-1" aria-hidden="true"></i> Penilaian Masyarakat
+                <?php if (($ratingSummary['total'] ?? 0) > 0) : ?>
+                    <span class="badge badge-sipeta-ok ms-1"><?= esc(number_format((float) $ratingSummary['average'], 1)) ?>/5</span>
+                <?php endif; ?>
+            </button>
+        </li>
+    </ul>
+
+    <div class="tab-content" id="portalTabsContent">
+        <!-- TAB 1: DOKUMEN TRANSPARANSI -->
+        <div class="tab-pane fade <?= $activeTab !== 'rating' ? 'show active' : '' ?>" id="pane-laporan" role="tabpanel" aria-labelledby="tab-laporan-btn">
+            <section class="mb-4" aria-labelledby="heading-katalog">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <h2 id="heading-katalog" class="h5 fw-bold mb-0">Pilih Kategori Laporan</h2>
+                    <div class="d-flex flex-wrap gap-2" role="group" aria-label="Saring kelompok laporan">
+                        <button type="button" class="btn btn-sm btn-primary" data-category-filter="all" aria-pressed="true">Semua</button>
+                        <button type="button" class="btn btn-sm btn-outline-primary" data-category-filter="keuangan" aria-pressed="false">Keuangan</button>
+                        <button type="button" class="btn btn-sm btn-outline-primary" data-category-filter="perkara_publik" aria-pressed="false">Perkara &amp; Publik</button>
+                        <button type="button" class="btn btn-sm btn-outline-primary" data-category-filter="kinerja_kepatuhan" aria-pressed="false">Kinerja &amp; Kepatuhan</button>
+                    </div>
+                </div>
+
+                <?php foreach ($grouped as $catKey => $group) : ?>
+                    <div class="mb-3" data-report-group="<?= esc($catKey, 'attr') ?>">
+                        <h3 class="h6 text-secondary-readable fw-semibold mb-2"><?= esc($group['label']) ?></h3>
+                        <div class="row g-2">
+                            <?php foreach ($group['items'] as $item) :
+                                $slug   = (string) $item['slug'];
+                                $stat   = $catalogStats[$slug] ?? ['total' => 0, 'latest_year' => null];
+                                $isDef  = $slug === $defaultSlug;
+                            ?>
+                                <div class="col-12 col-sm-6 col-lg-3">
+                                    <button
+                                        type="button"
+                                        class="sipeta-report-card <?= $isDef ? 'is-selected' : '' ?>"
+                                        data-slug="<?= esc($slug, 'attr') ?>"
+                                        aria-pressed="<?= $isDef ? 'true' : 'false' ?>"
+                                    >
+                                        <span class="fw-bold"><?= esc($item['title']) ?></span>
+                                        <span class="small text-secondary-readable d-flex justify-content-between w-100">
+                                            <span><?= esc((string) $stat['total']) ?> arsip</span>
+                                            <span><?= $stat['latest_year'] ? 'Terbaru ' . esc((string) $stat['latest_year']) : 'Belum ada data' ?></span>
+                                        </span>
+                                    </button>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </section>
+
+            <!-- Filter Panel -->
+            <section id="filter-panel" class="sipeta-card p-3 p-md-4 mb-4" aria-labelledby="heading-filter">
+                <h2 id="heading-filter" class="h6 fw-bold mb-3">Filter Dokumen</h2>
+                <div class="row g-3 align-items-end">
+                    <div class="col-12 col-md-4">
+                        <label for="filter-laporan" class="form-label">Jenis Laporan</label>
+                        <select id="filter-laporan" name="laporan" class="form-select">
+                            <?php foreach ($reports as $slug => $rep) : ?>
+                                <option
+                                    value="<?= esc($slug, 'attr') ?>"
+                                    data-period="<?= esc($rep['period_type'], 'attr') ?>"
+                                    <?= $slug === $defaultSlug ? 'selected' : '' ?>
+                                >
+                                    <?= esc($rep['title']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+
+                    <div class="col-6 col-md-2">
+                        <label for="filter-tahun" class="form-label">Tahun</label>
+                        <input
+                            type="number"
+                            id="filter-tahun"
+                            name="tahun"
+                            class="form-control"
+                            min="2000"
+                            max="2100"
+                            value="<?= esc(date('Y'), 'attr') ?>"
+                        >
+                    </div>
+
+                    <div class="col-6 col-md-3 d-none" id="wrap-bulan">
+                        <label for="filter-bulan" class="form-label">Bulan</label>
+                        <select id="filter-bulan" name="bulan" class="form-select">
+                            <option value="">Semua Bulan</option>
+                            <?php foreach ($months as $mName) : ?>
+                                <option value="<?= esc($mName, 'attr') ?>"><?= esc($mName) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+
+                    <div class="col-6 col-md-3 d-none" id="wrap-semester">
+                        <label for="filter-semester" class="form-label">Semester</label>
+                        <select id="filter-semester" name="semester" class="form-select">
+                            <option value="">Semua Semester</option>
+                            <option value="Semester I">Semester I</option>
+                            <option value="Semester II">Semester II</option>
+                        </select>
+                    </div>
+
+                    <div class="col-12 col-md-3">
+                        <button type="button" id="btn-cari-laporan" class="btn btn-primary w-100">
+                            <i class="bi bi-search" aria-hidden="true"></i> Tampilkan Laporan
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mt-3 pt-3 border-top">
+                    <span class="small fw-semibold text-secondary-readable d-block mb-2">Tahun yang tersedia:</span>
+                    <div id="year-pills" class="d-flex flex-wrap gap-2" aria-label="Pilih tahun tersedia"></div>
+                </div>
+            </section>
+
+            <!-- Results -->
+            <section id="report-result-container" aria-live="polite" aria-label="Hasil pencarian laporan">
+                <div class="sipeta-card p-4 text-center text-secondary-readable">
+                    Memuat data laporan...
+                </div>
+            </section>
+        </div>
+
+        <!-- TAB 2: PENILAIAN MASYARAKAT -->
+        <div class="tab-pane fade <?= $activeTab === 'rating' ? 'show active' : '' ?>" id="pane-rating" role="tabpanel" aria-labelledby="tab-rating-btn">
+            <div class="row g-4">
+                <div class="col-lg-6">
+                    <div class="sipeta-card p-4 h-100">
+                        <h2 class="h5 fw-bold mb-1">Kirim Penilaian Layanan SIPETA</h2>
+                        <p class="small text-secondary-readable mb-4">
+                            Masukan Anda membantu Pengadilan Agama Gorontalo meningkatkan keterbukaan informasi publik.
+                        </p>
+
+                        <form action="<?= esc(base_url('home/submit_rating'), 'attr') ?>" method="post">
+                            <?= csrf_field() ?>
+
+                            <div class="mb-3">
+                                <label for="rating-nama" class="form-label">Nama Lengkap</label>
+                                <input
+                                    type="text"
+                                    id="rating-nama"
+                                    name="nama"
+                                    class="form-control"
+                                    value="<?= esc((string) old('nama'), 'attr') ?>"
+                                    placeholder="Masukkan nama lengkap Anda"
+                                    maxlength="120"
+                                    required
+                                >
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="rating-nilai" class="form-label">Tingkat Kepuasan</label>
+                                <select id="rating-nilai" name="rating" class="form-select" required>
+                                    <option value="">Pilih penilaian Anda</option>
+                                    <option value="5" <?= old('rating') === '5' ? 'selected' : '' ?>>5 - Sangat Baik</option>
+                                    <option value="4" <?= old('rating') === '4' ? 'selected' : '' ?>>4 - Baik</option>
+                                    <option value="3" <?= old('rating') === '3' ? 'selected' : '' ?>>3 - Cukup</option>
+                                    <option value="2" <?= old('rating') === '2' ? 'selected' : '' ?>>2 - Kurang</option>
+                                    <option value="1" <?= old('rating') === '1' ? 'selected' : '' ?>>1 - Sangat Kurang</option>
+                                </select>
+                            </div>
+
+                            <div class="mb-4">
+                                <label for="rating-keterangan" class="form-label">Saran dan Masukan (Opsional)</label>
+                                <textarea
+                                    id="rating-keterangan"
+                                    name="keterangan"
+                                    class="form-control"
+                                    rows="4"
+                                    maxlength="1000"
+                                    placeholder="Tuliskan saran atau masukan untuk perbaikan portal ini"
+                                ><?= esc((string) old('keterangan')) ?></textarea>
+                            </div>
+
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="bi bi-send" aria-hidden="true"></i> Kirim Penilaian
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="col-lg-6">
+                    <div class="sipeta-card p-4 h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h2 class="h5 fw-bold mb-0">Distribusi Penilaian Masyarakat</h2>
+                            <span class="badge badge-sipeta-ok">
+                                Rata-rata <?= esc(number_format((float) ($ratingSummary['average'] ?? 0), 2)) ?> / 5
+                                (<?= esc((string) ($ratingSummary['total'] ?? 0)) ?> responden)
+                            </span>
+                        </div>
+
+                        <div style="height: 240px;" class="mb-4">
+                            <canvas id="rating-chart-canvas" role="img" aria-label="Grafik batang distribusi penilaian kepuasan masyarakat dari nilai 1 sampai 5"></canvas>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-sm table-sipeta">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Kategori Nilai</th>
+                                        <th scope="col" class="num-col">Jumlah Responden</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php
+                                    $labels = [5 => '5 (Sangat Baik)', 4 => '4 (Baik)', 3 => '3 (Cukup)', 2 => '2 (Kurang)', 1 => '1 (Sangat Kurang)'];
+                                    foreach ($labels as $score => $lbl) :
+                                    ?>
+                                        <tr>
+                                            <td><?= esc($lbl) ?></td>
+                                            <td class="num-col fw-semibold"><?= esc((string) ($ratingSummary['counts'][$score] ?? 0)) ?></td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<?= $this->endSection() ?>
+
+<?= $this->section('scripts') ?>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+<script src="<?= esc(base_url('assets/js/sipeta-portal.js'), 'attr') ?>" defer></script>
 <?= $this->endSection() ?>
