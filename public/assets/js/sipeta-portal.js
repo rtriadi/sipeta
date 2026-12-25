@@ -15,21 +15,56 @@
   const yearPillsWrap = document.getElementById('year-pills');
   const resultContainer = document.getElementById('report-result-container');
   const btnCari = document.getElementById('btn-cari-laporan');
-  const reportCards = Array.from(document.querySelectorAll('.sipeta-report-card'));
+  const dirItems = Array.from(document.querySelectorAll('.sipeta-dir-item'));
   const categoryBtns = Array.from(document.querySelectorAll('[data-category-filter]'));
+
+  // Active workspace header elements (Master-Detail Portal)
+  const activeTitleEl = document.getElementById('active-report-title');
+  const activeCatEl = document.getElementById('active-report-category');
+  const activeDescEl = document.getElementById('active-report-desc');
+  const activeApiLink = document.getElementById('active-report-api-link');
+
+  // Instant quick search elements
+  const quickSearchInput = document.getElementById('portal-quick-search');
+  const quickSearchClear = document.getElementById('portal-quick-search-clear');
+  const quickSearchKbd = document.getElementById('portal-quick-search-kbd');
+  const searchEmptyBox = document.getElementById('portal-search-empty');
+  const searchResetBtn = document.getElementById('portal-search-reset');
+  const directoryAside = document.getElementById('portal-directory-aside');
 
   let activeAbort = null;
   let yearsAbort = null;
   let chartLoaded = false;
+  let activeCategory = 'all';
 
   const periodMap = {};
+  const metaMap = {};
+
   if (selectLaporan) {
     Array.from(selectLaporan.options).forEach((opt) => {
       if (opt.value) {
         periodMap[opt.value] = opt.dataset.period || 'year';
+        metaMap[opt.value] = {
+          title: opt.dataset.fullTitle || opt.textContent.trim(),
+          category: opt.dataset.categoryLabel || '',
+          description: opt.dataset.description || '',
+        };
       }
     });
   }
+
+  dirItems.forEach((btn) => {
+    const slug = btn.dataset.slug;
+    if (!slug) return;
+    if (!periodMap[slug] && btn.dataset.period) {
+      periodMap[slug] = btn.dataset.period;
+    }
+    metaMap[slug] = {
+      title: btn.dataset.fullTitle || metaMap[slug]?.title || slug,
+      category: btn.dataset.categoryLabel || metaMap[slug]?.category || '',
+      description: btn.dataset.description || metaMap[slug]?.description || '',
+    };
+  });
 
   function togglePeriodFields(slug) {
     const type = periodMap[slug] || 'year';
@@ -37,20 +72,45 @@
     if (wrapSemester) wrapSemester.classList.toggle('d-none', type !== 'year_semester');
   }
 
-  function highlightCard(slug) {
-    reportCards.forEach((btn) => {
+  function updateWorkspaceHeader(slug) {
+    const info = metaMap[slug];
+    if (!info) return;
+    if (activeTitleEl) activeTitleEl.textContent = info.title;
+    if (activeCatEl) activeCatEl.textContent = info.category;
+    if (activeDescEl) activeDescEl.textContent = info.description;
+    if (activeApiLink) {
+      const yr = inputTahun && inputTahun.value.trim() ? `?tahun=${encodeURIComponent(inputTahun.value.trim())}` : '';
+      activeApiLink.setAttribute('href', `${baseUrl}/api/v1/${encodeURIComponent(slug)}${yr}`);
+    }
+  }
+
+  function highlightDirItem(slug) {
+    dirItems.forEach((btn) => {
       const selected = btn.dataset.slug === slug;
       btn.classList.toggle('is-selected', selected);
       btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
     });
+    updateWorkspaceHeader(slug);
   }
 
   function renderLoading(label) {
     if (!resultContainer) return;
     resultContainer.innerHTML =
-      '<div class="sipeta-card p-4 text-center" role="status" aria-live="polite">' +
-      '<div class="spinner-border text-primary mb-2" aria-hidden="true"></div>' +
-      '<p class="mb-0 text-secondary-readable fw-semibold">' + label + '</p>' +
+      '<div class="sipeta-skeleton-card" role="status" aria-live="polite">' +
+      '<span class="visually-hidden">' + label + '</span>' +
+      '<div class="d-flex justify-content-between align-items-center mb-4">' +
+      '  <div class="w-50">' +
+      '    <div class="sipeta-skeleton-line mb-2" style="width: 72%; height: 18px;"></div>' +
+      '    <div class="sipeta-skeleton-line" style="width: 44%; height: 12px;"></div>' +
+      '  </div>' +
+      '  <div class="sipeta-skeleton-line" style="width: 110px; height: 34px;"></div>' +
+      '</div>' +
+      '<div class="d-grid gap-3">' +
+      '  <div class="sipeta-skeleton-line" style="width: 100%; height: 42px;"></div>' +
+      '  <div class="sipeta-skeleton-line" style="width: 100%; height: 42px;"></div>' +
+      '  <div class="sipeta-skeleton-line" style="width: 100%; height: 42px;"></div>' +
+      '  <div class="sipeta-skeleton-line" style="width: 88%; height: 42px;"></div>' +
+      '</div>' +
       '</div>';
   }
 
@@ -58,11 +118,12 @@
     if (!resultContainer) return;
     resultContainer.innerHTML = '';
     const box = document.createElement('div');
-    box.className = 'alert alert-sipeta-danger d-flex flex-wrap justify-content-between align-items-center gap-3 p-3';
+    box.className = 'alert alert-sipeta-danger d-flex flex-wrap justify-content-between align-items-center gap-3 p-3 sipeta-panel-enter';
     box.setAttribute('role', 'alert');
 
     const msg = document.createElement('div');
-    msg.textContent = message;
+    msg.innerHTML = '<i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>';
+    msg.append(document.createTextNode(message));
 
     const retry = document.createElement('button');
     retry.type = 'button';
@@ -90,9 +151,11 @@
       btn.type = 'button';
       btn.className = 'year-pill' + (String(yr) === String(selectedYear) ? ' active' : '');
       btn.textContent = String(yr);
+      btn.setAttribute('aria-pressed', String(yr) === String(selectedYear) ? 'true' : 'false');
       btn.addEventListener('click', () => {
         if (inputTahun) inputTahun.value = String(yr);
         renderYearPills(years, yr);
+        if (selectLaporan) updateWorkspaceHeader(selectLaporan.value);
         loadReport();
       });
       yearPillsWrap.appendChild(btn);
@@ -101,7 +164,7 @@
 
   async function loadYearsAndReport(slug, preserveYear = false) {
     if (!slug) return;
-    highlightCard(slug);
+    highlightDirItem(slug);
     togglePeriodFields(slug);
 
     if (yearsAbort) yearsAbort.abort();
@@ -119,6 +182,7 @@
           inputTahun.value = String(years[0]);
         }
         renderYearPills(years, inputTahun ? inputTahun.value : '');
+        updateWorkspaceHeader(slug);
       }
     } catch (err) {
       if (err.name === 'AbortError') return;
@@ -133,7 +197,7 @@
     if (!slug) {
       resultContainer.innerHTML =
         '<div class="sipeta-card p-4 text-center text-secondary-readable">' +
-        'Pilih salah satu jenis laporan di atas untuk menampilkan dokumen transparansi.' +
+        'Pilih salah satu jenis laporan di samping untuk menampilkan dokumen transparansi.' +
         '</div>';
       return;
     }
@@ -154,6 +218,7 @@
       params.set('semester', selectSemester.value);
     }
 
+    updateWorkspaceHeader(slug);
     renderLoading('Memuat dokumen laporan...');
 
     try {
@@ -165,7 +230,7 @@
         throw new Error(`Server mengembalikan status ${res.status}`);
       }
       const html = await res.text();
-      resultContainer.innerHTML = html;
+      resultContainer.innerHTML = '<div class="sipeta-panel-enter">' + html + '</div>';
 
       // Bind quick year suggestion buttons inside empty state
       resultContainer.querySelectorAll('[data-pick-year]').forEach((btn) => {
@@ -173,7 +238,7 @@
           const picked = btn.getAttribute('data-pick-year');
           if (picked && inputTahun) {
             inputTahun.value = picked;
-            loadReport();
+            loadYearsAndReport(slug, true);
           }
         });
       });
@@ -183,34 +248,105 @@
     }
   }
 
-  // Category filter buttons
+  // Combined Category Filter + Hero Quick Search
+  function applyDirectoryFilter() {
+    const q = quickSearchInput ? quickSearchInput.value.trim().toLowerCase() : '';
+    if (quickSearchClear) quickSearchClear.classList.toggle('d-none', q === '');
+    if (quickSearchKbd) quickSearchKbd.classList.toggle('d-none', q !== '');
+    if (directoryAside) {
+      directoryAside.classList.toggle('d-none', q === '');
+    }
+
+    let totalVisible = 0;
+    document.querySelectorAll('[data-report-group]').forEach((grp) => {
+      const grpKey = grp.getAttribute('data-report-group');
+      const groupAllowed = activeCategory === 'all' || grpKey === activeCategory;
+      let groupMatches = 0;
+
+      grp.querySelectorAll('.sipeta-dir-item').forEach((item) => {
+        const hay = (item.dataset.searchText || item.textContent || '').toLowerCase();
+        const match = groupAllowed && (q === '' || hay.includes(q));
+        item.classList.toggle('d-none', !match);
+        if (match) {
+          groupMatches++;
+          totalVisible++;
+        }
+      });
+
+      grp.classList.toggle('d-none', groupMatches === 0);
+    });
+
+    if (searchEmptyBox) {
+      searchEmptyBox.classList.toggle('d-none', totalVisible > 0);
+    }
+  }
+
   categoryBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
-      const cat = btn.getAttribute('data-category-filter');
+      activeCategory = btn.getAttribute('data-category-filter') || 'all';
       categoryBtns.forEach((b) => {
         const active = b === btn;
-        b.classList.toggle('btn-primary', active);
-        b.classList.toggle('btn-outline-primary', !active);
+        b.classList.toggle('is-active', active);
         b.setAttribute('aria-pressed', active ? 'true' : 'false');
       });
-      document.querySelectorAll('[data-report-group]').forEach((grp) => {
-        const show = cat === 'all' || grp.getAttribute('data-report-group') === cat;
-        grp.classList.toggle('d-none', !show);
-      });
+      applyDirectoryFilter();
     });
   });
 
-  // Report catalog cards
-  reportCards.forEach((card) => {
-    card.addEventListener('click', () => {
-      const slug = card.dataset.slug;
+  if (quickSearchInput) {
+    quickSearchInput.addEventListener('input', () => {
+      // Ensure Dokumen Transparansi tab is active when searching from Hero
+      const laporanTab = document.getElementById('tab-laporan-btn');
+      if (laporanTab && !laporanTab.classList.contains('active') && typeof window.bootstrap !== 'undefined') {
+        window.bootstrap.Tab.getOrCreateInstance(laporanTab).show();
+      }
+      applyDirectoryFilter();
+    });
+
+    quickSearchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        quickSearchInput.value = '';
+        applyDirectoryFilter();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        const firstVisible = dirItems.find((item) => !item.classList.contains('d-none'));
+        if (firstVisible) {
+          firstVisible.click();
+          const ws = document.getElementById('portal-workspace');
+          if (ws) ws.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+    });
+  }
+
+  const resetSearch = () => {
+    if (quickSearchInput) quickSearchInput.value = '';
+    activeCategory = 'all';
+    categoryBtns.forEach((b) => {
+      const isAll = b.getAttribute('data-category-filter') === 'all';
+      b.classList.toggle('is-active', isAll);
+      b.setAttribute('aria-pressed', isAll ? 'true' : 'false');
+    });
+    applyDirectoryFilter();
+    if (quickSearchInput) quickSearchInput.focus();
+  };
+
+  if (quickSearchClear) quickSearchClear.addEventListener('click', resetSearch);
+  if (searchResetBtn) searchResetBtn.addEventListener('click', resetSearch);
+
+  // Directory Item clicks
+  dirItems.forEach((item) => {
+    item.addEventListener('click', () => {
+      const slug = item.dataset.slug;
       if (!slug || !selectLaporan) return;
       selectLaporan.value = slug;
       if (selectBulan) selectBulan.value = '';
       if (selectSemester) selectSemester.value = '';
       loadYearsAndReport(slug, false);
-      const filterEl = document.getElementById('filter-panel');
-      if (filterEl) filterEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      if (window.innerWidth < 992) {
+        const ws = document.getElementById('portal-workspace');
+        if (ws) ws.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     });
   });
 
@@ -251,12 +387,13 @@
       new window.Chart(canvas.getContext('2d'), {
         type: 'bar',
         data: {
-          labels: ['1 (Sangat Kurang)', '2 (Kurang)', '3 (Cukup)', '4 (Baik)', '5 (Sangat Baik)'],
+          labels: ['1 Bintang', '2 Bintang', '3 Bintang', '4 Bintang', '5 Bintang'],
           datasets: [{
-            label: 'Jumlah Responden',
+            label: 'Responden',
             data: [counts[1] || 0, counts[2] || 0, counts[3] || 0, counts[4] || 0, counts[5] || 0],
-            backgroundColor: ['#B91C1C', '#B45309', '#475569', '#0369A1', '#0F5132'],
-            borderRadius: 6,
+            backgroundColor: ['#B42318', '#9A5B08', '#6B7872', '#0F6E4A', '#0A3D29'],
+            borderRadius: 8,
+            maxBarThickness: 42,
           }],
         },
         options: {
@@ -266,12 +403,13 @@
             legend: { display: false },
           },
           scales: {
-            y: { beginAtZero: true, ticks: { precision: 0 } },
+            x: { grid: { display: false } },
+            y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#E8ECE7' } },
           },
         },
       });
     } catch {
-      // Summary table below chart still presents full accessible data
+      // Distribution bars & table remain accessible even if chart CDN fails
     }
   }
 

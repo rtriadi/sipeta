@@ -1,15 +1,14 @@
 # DESIGN.md - SIPETA Pengadilan Agama Gorontalo
 
 ## Design Read
-Reading this as: Public transparency portal and institutional administration workspace for Pengadilan Agama Gorontalo (SIPETA), in a calm, authoritative Indonesian civic-institutional visual language, dial `ENERGY 1 / RHYTHM 2 / MOTION 1`.
+Reading this as: Portal transparansi publik dan workspace administrasi lembaga peradilan untuk Pengadilan Agama Gorontalo (SIPETA), dalam gaya **Civic Editorial Emerald & Warm Alabaster** yang modern, berwibawa, dan responsif, dial `ENERGY 2 / RHYTHM 3 / MOTION 2` (referensi lengkap: `design-system/sipeta-pa-gorontalo/MASTER.md`).
 
 ## Brand Identity & Rationale (R-31)
-- **Primary Color (`#0F5132` Emerald Institusi):** Merujuk identitas visual peradilan agama dan Mahkamah Agung RI yang tenang dan berwibawa, dengan kontras putih-di-atas-emerald terukur `9.36:1` (WCAG AAA).
-- **Dark Primary Hover (`#0B3D26`):** Memberi umpan balik hover/aktif yang jelas (`12.28:1`).
-- **Surface & Neutral Text (`#FFFFFF`, `#F8FAFC`, `#1E293B`, `#475569`):** Memaksimalkan keterbacaan tabel keuangan dan daftar dokumen panjang tanpa kelelahan mata (`14.63:1` teks utama, `7.58:1` teks sekunder).
-- **Single Deliberate Accent (`#B45309` / `#FEF3C7` + `#78350F`):** Dipakai hemat hanya untuk penanda peringatan/status belum lengkap dan sorotan rating (`8.15:1`).
-- **Semantic Status Colors:** Sukses `#0F5132` di `#ECFDF5` (`8.89:1`), Bahaya `#B91C1C` (`6.47:1` teks putih) / `#991B1B` di `#FEF2F2` (`7.60:1`), Info `#0369A1` (`5.93:1` teks putih) / `#075985` di `#F0F9FF` (`7.09:1`).
-- **Typography (`Plus Jakarta Sans` + `tabular-nums`):** Keterbacaan tinggi untuk bahasa Indonesia di layar desktop dan ponsel; angka keuangan memakai `font-variant-numeric: tabular-nums` agar kolom rupiah sejajar vertikal.
-- **Layout Rhythm (`RHYTHM 2`):** Portal publik memadukan header institusi ringkas, katalog kategori klik-langsung (berbeda dari kotak statis), panel filter dinamis berbasis tahun tersedia, dan tabel dokumen bersih. Panel admin memakai shell navigasi terkelompok dengan satu pola modal CRUD seragam.
-- **Motion (`MOTION 1`):** Hanya transisi hover/focus singkat (`150ms`), menghormati `prefers-reduced-motion: reduce`, tanpa animasi loop.
-- **Accessibility & Mobile:** Target sentuh minimum `44px`, zoom tidak diblokir, `<html lang="id">`, skip-link, `:focus-visible` kontras tinggi, tombol native `<button>`, label eksplisit `<label for>`, dan tombol Escape untuk semua modal.
+- **Primary Color (`#0A3D29` Judicial Deep Emerald):** Identitas visual modern peradilan agama dan Mahkamah Agung RI dengan kontras putih-di-atas-emerald `12.26:1` (WCAG AAA) dan hover `#072D1E` (`14.97:1`).
+- **Warm Alabaster Canvas (`#F5F6F2`) & Elevated White Surface (`#FFFFFF`):** Menggantikan abu-abu dingin agar pembacaan laporan anggaran, neraca, dan dokumen panjang lebih nyaman (`15.99:1` teks utama `#141C19`, `7.83:1` teks sekunder `#475550`).
+- **Single Deliberate Accent (`#9A5B08` Warm Brass Gold / `#FEF5E4` + `#7C4704`):** Dipakai hemat sebagai garis kehormatan institusi, sorotan rating bintang, dan status perhatian (`5.42:1` tombol, `7.03:1` lencana, `10.00:1` label emas muda `#FDE6B0` di atas hero gelap).
+- **Theme Decision (R-21):** Tema terang Warm Alabaster dipilih secara sadar untuk portal dokumen keuangan dan informasi publik lembaga hukum agar keterbacaan tabel angka tetap optimal di berbagai kondisi cahaya.
+- **Typography (`Newsreader` + `Plus Jakarta Sans` + `JetBrains Mono`):** `Newsreader` memberi wibawa editorial pada judul utama dan angka KPI; `Plus Jakarta Sans` dengan `tabular-nums` menjaga presisi tabel Rupiah; `JetBrains Mono` dipakai khusus untuk path endpoint API dan prefix API key.
+- **Layout Rhythm (`RHYTHM 3`):** Portal publik memakai pola Master-Detail 2 kolom (direktori lengket kiri + workspace dokumen langsung di atas lipatan kanan + pencarian instan di hero). Login memakai split-screen tanpa clutter navbar. Panel admin memakai Sidebar Terkelompok (dapat dilipat ke icon rail di desktop dan berubah menjadi Offcanvas Drawer berlabel "Menu" di ponsel).
+- **Motion (`MOTION 2`):** Micro-interaction taktil (`scale(0.97)` saat tekan), hover lift terproteksi `@media (hover: hover)`, shimmer skeleton saat AJAX, transisi panel `220ms`, stagger entrance terkendali (maks 8 item), serta animasi ring progres SVG; seluruhnya GPU-only (`transform`/`opacity`) dan menghormati `prefers-reduced-motion: reduce`.
+- **Accessibility & Mobile:** Target sentuh minimum `44px`, zoom tidak diblokir, `<html lang="id">`, skip-link, `:focus-visible` kontras tinggi, tombol native `<button>`, label eksplisit `<label for>`, dan tombol Escape untuk semua modal dan drawer.

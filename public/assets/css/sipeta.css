@@ -1,38 +1,112 @@
-/* SIPETA Institutional Design System (WCAG 2.2 AA/AAA verified) */
+/* ==========================================================================
+   SIPETA Pengadilan Agama Gorontalo - Civic Editorial Design System
+   Palette: Judicial Deep Emerald (#0A3D29) + Warm Alabaster (#F5F6F2) + Brass Gold (#9A5B08)
+   Typography: Newsreader (Display) + Plus Jakarta Sans (UI/Tables) + JetBrains Mono (API/Keys)
+   Dial: ENERGY 2 / RHYTHM 3 / MOTION 2 (WCAG 2.2 AA/AAA verified)
+   ========================================================================== */
+
 :root {
-  --sipeta-primary: #0F5132;
-  --sipeta-primary-hover: #0B3D26;
-  --sipeta-primary-soft: #ECFDF5;
-  --sipeta-accent: #B45309;
-  --sipeta-accent-soft: #FEF3C7;
-  --sipeta-accent-text: #78350F;
-  --sipeta-danger: #B91C1C;
+  /* Core Institutional Palette */
+  --sipeta-primary: #0A3D29;
+  --sipeta-primary-hover: #072D1E;
+  --sipeta-primary-active: #0F6E4A;
+  --sipeta-primary-soft: #E8F5EE;
+  --sipeta-primary-border: #B7DEC9;
+  --sipeta-hero-muted: #E6F4EC;
+  --sipeta-gold-on-dark: #FDE6B0;
+  --sipeta-gold-line: #D99B26;
+
+  /* Single Deliberate Accent (Warm Brass) */
+  --sipeta-accent: #9A5B08;
+  --sipeta-accent-hover: #7C4704;
+  --sipeta-accent-soft: #FEF5E4;
+  --sipeta-accent-text: #7C4704;
+  --sipeta-accent-border: #F5D59B;
+
+  /* Semantic Status */
+  --sipeta-danger: #B42318;
+  --sipeta-danger-hover: #912018;
   --sipeta-danger-soft: #FEF2F2;
   --sipeta-danger-text: #991B1B;
-  --sipeta-info: #0369A1;
-  --sipeta-info-soft: #F0F9FF;
+  --sipeta-danger-border: #FECACA;
+  --sipeta-info: #0B5CAD;
+  --sipeta-info-hover: #08488A;
+  --sipeta-info-soft: #EFF8FF;
   --sipeta-info-text: #075985;
-  --sipeta-bg: #F8FAFC;
-  --sipeta-surface: #FFFFFF;
-  --sipeta-border: #CBD5E1;
-  --sipeta-border-subtle: #E2E8F0;
-  --sipeta-text: #1E293B;
-  --sipeta-muted: #475569;
-  --sipeta-radius-sm: 0.375rem;
-  --sipeta-radius: 0.625rem;
-  --sipeta-radius-lg: 0.875rem;
-  --sipeta-focus-ring: 0 0 0 3px rgba(15, 81, 50, 0.35);
+  --sipeta-info-border: #BAE6FD;
 
-  --bs-primary: #0F5132;
-  --bs-primary-rgb: 15, 81, 50;
-  --bs-danger: #B91C1C;
-  --bs-info: #0369A1;
-  --bs-body-bg: #F8FAFC;
-  --bs-body-color: #1E293B;
-  --bs-font-sans-serif: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* Warm Alabaster Surfaces & Ink */
+  --sipeta-bg: #F5F6F2;
+  --sipeta-bg-subtle: #ECEEE8;
+  --sipeta-surface: #FFFFFF;
+  --sipeta-border: #A8B3AC;
+  --sipeta-border-subtle: #E1E6E0;
+  --sipeta-text: #141C19;
+  --sipeta-muted: #475550;
+  --sipeta-code-bg: #10201A;
+  --sipeta-code-border: #213B30;
+  --sipeta-code-text: #E9F5EE;
+
+  /* Elevation & Radii */
+  --sipeta-shadow-sm: 0 1px 2px rgba(10, 61, 41, 0.05), 0 1px 3px rgba(20, 28, 25, 0.04);
+  --sipeta-shadow-md: 0 12px 28px -8px rgba(10, 61, 41, 0.14), 0 4px 10px -4px rgba(20, 28, 25, 0.06);
+  --sipeta-shadow-lg: 0 24px 48px -12px rgba(10, 61, 41, 0.18), 0 8px 18px -6px rgba(20, 28, 25, 0.08);
+  --sipeta-radius-sm: 0.5rem;
+  --sipeta-radius: 0.875rem;
+  --sipeta-radius-lg: 1.25rem;
+  --sipeta-focus-ring: 0 0 0 3px rgba(10, 61, 41, 0.28);
+
+  /* Motion Grammar (emil-design-eng & ui-ux-pro-max) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Typography */
+  --font-display: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Sidebar Dimensions */
+  --sidebar-width: 268px;
+  --sidebar-rail: 76px;
+  --topbar-height: 64px;
+
+  /* Bootstrap 5 Semantic Overrides */
+  --bs-primary: #0A3D29;
+  --bs-primary-rgb: 10, 61, 41;
+  --bs-danger: #B42318;
+  --bs-info: #0B5CAD;
+  --bs-body-bg: #F5F6F2;
+  --bs-body-color: #141C19;
+  --bs-border-color: #E1E6E0;
+  --bs-font-sans-serif: var(--font-sans);
+  --bs-font-monospace: var(--font-mono);
 }
 
-/* Base Interactive Affordances (R-39, R-32) */
+/* ==========================================================================
+   Base Semantics & Interactive Affordances (R-32, R-39)
+   ========================================================================== */
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--sipeta-bg);
+  color: var(--sipeta-text);
+  font-family: var(--font-sans);
+  font-size: 0.9625rem;
+  line-height: 1.6;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+main {
+  flex: 1 0 auto;
+}
+
 a[href],
 button:not(:disabled),
 summary,
@@ -59,75 +133,103 @@ textarea:disabled,
   box-shadow: var(--sipeta-focus-ring) !important;
 }
 
-body {
-  background-color: var(--sipeta-bg);
-  color: var(--sipeta-text);
-  font-family: var(--bs-font-sans-serif);
-  line-height: 1.6;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
 }
 
-main {
-  flex: 1 0 auto;
+.font-mono-code {
+  font-family: var(--font-mono);
+}
+
+.text-secondary-readable {
+  color: var(--sipeta-muted);
+}
+
+.num-col,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Skip Link */
 .skip-link {
   position: absolute;
   left: -9999px;
-  top: 0.5rem;
-  z-index: 2000;
+  top: 0.75rem;
+  z-index: 2500;
   background: var(--sipeta-primary);
   color: #FFFFFF;
   padding: 0.75rem 1.25rem;
   border-radius: var(--sipeta-radius-sm);
-  font-weight: 600;
+  font-weight: 700;
   text-decoration: none;
+  box-shadow: var(--sipeta-shadow-md);
 }
 
 .skip-link:focus {
   left: 0.75rem;
 }
 
-/* Institutional Navbar */
+/* ==========================================================================
+   Public Institutional Navbar (Single Accented Glass Surface per R-10)
+   ========================================================================== */
 .sipeta-navbar {
-  background-color: var(--sipeta-surface);
+  background-color: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--sipeta-border-subtle);
+  z-index: 1030;
+  transition: box-shadow 200ms var(--ease-out);
+}
+
+.sipeta-navbar.is-scrolled {
+  box-shadow: 0 4px 18px -6px rgba(10, 61, 41, 0.12);
 }
 
 .sipeta-brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.75rem;
   color: var(--sipeta-primary);
-  font-weight: 700;
-  letter-spacing: -0.01em;
   text-decoration: none;
+  line-height: 1.15;
 }
 
 .sipeta-brand:hover {
   color: var(--sipeta-primary-hover);
 }
 
+.sipeta-brand-title {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
 .sipeta-brand-sub {
   display: block;
-  font-size: 0.75rem;
-  font-weight: 500;
+  font-size: 0.74rem;
+  font-weight: 600;
   color: var(--sipeta-muted);
-  line-height: 1.2;
+  letter-spacing: 0.01em;
 }
 
 .sipeta-navbar .nav-link {
   color: var(--sipeta-text);
-  font-weight: 500;
+  font-weight: 600;
+  font-size: 0.9rem;
   min-height: 44px;
   display: inline-flex;
   align-items: center;
-  padding: 0.5rem 0.85rem;
+  gap: 0.45rem;
+  padding: 0.5rem 0.9rem;
   border-radius: var(--sipeta-radius-sm);
-  transition: background-color 150ms ease, color 150ms ease;
+  transition: background-color 160ms var(--ease-out), color 160ms var(--ease-out), transform 140ms var(--ease-out);
+}
+
+.sipeta-navbar .nav-link:active {
+  transform: scale(0.97);
 }
 
 .sipeta-navbar .nav-link:hover,
@@ -143,11 +245,152 @@ main {
   font-weight: 700;
 }
 
+.sipeta-mobile-toggle {
+  min-height: 44px;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid var(--sipeta-border);
+  border-radius: var(--sipeta-radius-sm);
+  background: var(--sipeta-surface);
+  color: var(--sipeta-text);
+  font-weight: 600;
+  font-size: 0.875rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), transform 140ms var(--ease-out);
+}
+
+.sipeta-mobile-toggle:active {
+  transform: scale(0.97);
+}
+
+.sipeta-mobile-toggle:hover {
+  border-color: var(--sipeta-primary);
+  color: var(--sipeta-primary);
+  background-color: var(--sipeta-primary-soft);
+}
+
+/* ==========================================================================
+   Buttons & Tactile Press Feedback (emil-design-eng)
+   ========================================================================== */
+.btn {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.48rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  border-radius: var(--sipeta-radius-sm);
+  padding: 0.55rem 1.05rem;
+  transition:
+    transform 140ms var(--ease-out),
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    box-shadow 180ms var(--ease-out);
+}
+
+.btn:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+.btn-sm {
+  min-height: 40px;
+  padding: 0.375rem 0.8rem;
+  font-size: 0.84rem;
+}
+
+.btn-primary {
+  background-color: var(--sipeta-primary);
+  border-color: var(--sipeta-primary);
+  color: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(10, 61, 41, 0.16);
+}
+
+.btn-primary:hover,
+.btn-primary:focus-visible,
+.btn-primary:active {
+  background-color: var(--sipeta-primary-hover);
+  border-color: var(--sipeta-primary-hover);
+  color: #FFFFFF;
+}
+
+.btn-outline-primary {
+  color: var(--sipeta-primary);
+  border-color: var(--sipeta-primary);
+  background-color: transparent;
+}
+
+.btn-outline-primary:hover,
+.btn-outline-primary.active,
+.btn-outline-primary:active {
+  background-color: var(--sipeta-primary);
+  border-color: var(--sipeta-primary);
+  color: #FFFFFF;
+}
+
+.btn-outline-secondary {
+  color: var(--sipeta-text);
+  border-color: var(--sipeta-border);
+  background-color: var(--sipeta-surface);
+}
+
+.btn-outline-secondary:hover,
+.btn-outline-secondary:active {
+  background-color: var(--sipeta-bg-subtle);
+  border-color: var(--sipeta-muted);
+  color: var(--sipeta-text);
+}
+
+.btn-accent {
+  background-color: var(--sipeta-accent);
+  border-color: var(--sipeta-accent);
+  color: #FFFFFF;
+}
+
+.btn-accent:hover,
+.btn-accent:active {
+  background-color: var(--sipeta-accent-hover);
+  border-color: var(--sipeta-accent-hover);
+  color: #FFFFFF;
+}
+
+.btn-danger {
+  background-color: var(--sipeta-danger);
+  border-color: var(--sipeta-danger);
+  color: #FFFFFF;
+}
+
+.btn-danger:hover,
+.btn-danger:active {
+  background-color: var(--sipeta-danger-hover);
+  border-color: var(--sipeta-danger-hover);
+  color: #FFFFFF;
+}
+
+.btn-info {
+  background-color: var(--sipeta-info);
+  border-color: var(--sipeta-info);
+  color: #FFFFFF;
+}
+
+.btn-info:hover,
+.btn-info:active {
+  background-color: var(--sipeta-info-hover);
+  border-color: var(--sipeta-info-hover);
+  color: #FFFFFF;
+}
+
+/* ==========================================================================
+   Dropdowns & Modals
+   ========================================================================== */
 .dropdown-menu {
-  border-color: var(--sipeta-border-subtle);
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  border: 1px solid var(--sipeta-border-subtle);
+  box-shadow: var(--sipeta-shadow-md);
   border-radius: var(--sipeta-radius);
-  padding: 0.375rem;
+  padding: 0.4rem;
+  animation: sipetaPopIn 170ms var(--ease-out) both;
 }
 
 .dropdown-item {
@@ -156,7 +399,11 @@ main {
   min-height: 40px;
   display: flex;
   align-items: center;
+  gap: 0.55rem;
+  font-size: 0.88rem;
+  font-weight: 500;
   color: var(--sipeta-text);
+  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
 }
 
 .dropdown-item:hover,
@@ -170,214 +417,454 @@ main {
   color: #FFFFFF;
 }
 
-/* High-Contrast Buttons (>= 44px touch targets) */
-.btn {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  font-weight: 600;
-  border-radius: var(--sipeta-radius-sm);
-  padding: 0.5rem 1rem;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+.dropdown-item.text-danger-action {
+  color: var(--sipeta-danger-text);
 }
 
-.btn-sm {
-  min-height: 40px;
-  padding: 0.375rem 0.75rem;
-  font-size: 0.875rem;
+.dropdown-item.text-danger-action:hover {
+  background-color: var(--sipeta-danger-soft);
+  color: var(--sipeta-danger-text);
 }
 
-.btn-primary {
-  background-color: var(--sipeta-primary);
-  border-color: var(--sipeta-primary);
-  color: #FFFFFF;
+.modal-content {
+  border: 1px solid var(--sipeta-border-subtle);
+  border-radius: var(--sipeta-radius-lg);
+  box-shadow: var(--sipeta-shadow-lg);
+  overflow: hidden;
 }
 
-.btn-primary:hover,
-.btn-primary:active {
-  background-color: var(--sipeta-primary-hover);
-  border-color: var(--sipeta-primary-hover);
-  color: #FFFFFF;
+.modal-header {
+  border-bottom-color: var(--sipeta-border-subtle);
+  padding: 1.15rem 1.4rem;
 }
 
-.btn-outline-primary {
-  color: var(--sipeta-primary);
-  border-color: var(--sipeta-primary);
+.modal-body {
+  padding: 1.35rem 1.4rem;
 }
 
-.btn-outline-primary:hover,
-.btn-outline-primary.active {
-  background-color: var(--sipeta-primary);
-  border-color: var(--sipeta-primary);
-  color: #FFFFFF;
+.modal-footer {
+  border-top-color: var(--sipeta-border-subtle);
+  background-color: var(--sipeta-bg);
+  padding: 0.9rem 1.4rem;
 }
 
-.btn-danger {
-  background-color: var(--sipeta-danger);
-  border-color: var(--sipeta-danger);
-  color: #FFFFFF;
+.modal.fade .modal-dialog {
+  transform: scale(0.95) translateY(8px);
+  transition: transform 220ms var(--ease-out), opacity 180ms var(--ease-out);
 }
 
-.btn-danger:hover {
-  background-color: #991B1B;
-  border-color: #991B1B;
-  color: #FFFFFF;
+.modal.show .modal-dialog {
+  transform: scale(1) translateY(0);
 }
 
-.btn-info {
-  background-color: var(--sipeta-info);
-  border-color: var(--sipeta-info);
-  color: #FFFFFF;
-}
-
-.btn-info:hover {
-  background-color: #075985;
-  border-color: #075985;
-  color: #FFFFFF;
-}
-
-/* Institutional Header Band */
-.sipeta-hero {
-  background-color: var(--sipeta-primary);
-  color: #FFFFFF;
-  border-bottom: 4px solid var(--sipeta-accent);
-}
-
-.sipeta-hero p {
-  color: #E2F5EC;
-}
-
-/* Surfaces & Cards */
+/* ==========================================================================
+   Surfaces, Cards & Institutional Hero
+   ========================================================================== */
 .sipeta-card {
   background-color: var(--sipeta-surface);
   border: 1px solid var(--sipeta-border-subtle);
   border-radius: var(--sipeta-radius);
+  box-shadow: var(--sipeta-shadow-sm);
 }
 
-.sipeta-report-card {
+.sipeta-hero {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 86% 16%, rgba(217, 155, 38, 0.16), transparent 44%),
+    linear-gradient(135deg, #0A3D29 0%, #072F1F 56%, #0D4B33 100%);
+  color: #FFFFFF;
+  border-radius: var(--sipeta-radius-lg);
+  border-bottom: 3px solid var(--sipeta-gold-line);
+  box-shadow: var(--sipeta-shadow-md);
+}
+
+.sipeta-hero-eyebrow {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--sipeta-gold-on-dark);
+  margin-bottom: 0.55rem;
+}
+
+.sipeta-hero-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.65rem, 2.8vw, 2.45rem);
+  font-weight: 600;
+  line-height: 1.16;
+  letter-spacing: -0.02em;
+  color: #FFFFFF;
+  margin-bottom: 0.65rem;
+}
+
+.sipeta-hero-subtitle {
+  color: var(--sipeta-hero-muted);
+  font-size: clamp(0.92rem, 1.15vw, 1.02rem);
+  max-width: 60ch;
+}
+
+/* Embedded Instant Search in Hero */
+.sipeta-hero-search {
+  position: relative;
+  max-width: 560px;
+}
+
+.sipeta-hero-search-icon {
+  position: absolute;
+  left: 1rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--sipeta-muted);
+  font-size: 1.05rem;
+  pointer-events: none;
+}
+
+.sipeta-hero-search-input {
+  width: 100%;
+  min-height: 50px;
+  padding: 0.7rem 5.5rem 0.7rem 2.85rem;
+  border-radius: 0.75rem;
+  border: 2px solid rgba(255, 255, 255, 0.22);
+  background-color: #FFFFFF;
+  color: var(--sipeta-text);
+  font-size: 0.95rem;
+  font-weight: 500;
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.28);
+  transition: border-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
+}
+
+.sipeta-hero-search-input::placeholder {
+  color: #5C6B65;
+}
+
+.sipeta-hero-search-input:focus {
+  outline: none;
+  border-color: var(--sipeta-gold-line);
+  box-shadow: 0 0 0 4px rgba(217, 155, 38, 0.35);
+}
+
+.sipeta-hero-search-kbd {
+  position: absolute;
+  right: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--sipeta-muted);
+  background: var(--sipeta-bg-subtle);
+  border: 1px solid var(--sipeta-border-subtle);
+  border-radius: 6px;
+  padding: 0.18rem 0.45rem;
+  pointer-events: none;
+}
+
+.sipeta-hero-search-clear {
+  position: absolute;
+  right: 0.55rem;
+  top: 50%;
+  transform: translateY(-50%);
+  min-height: 36px;
+  min-width: 36px;
+  padding: 0;
+  border-radius: 6px;
+  border: none;
+  background: var(--sipeta-bg-subtle);
+  color: var(--sipeta-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sipeta-hero-search-clear:hover {
+  background: var(--sipeta-border-subtle);
+}
+
+/* Real Metrics Strip in Hero */
+.sipeta-hero-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  background: rgba(5, 32, 21, 0.48);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--sipeta-radius);
+  overflow: hidden;
+}
+
+.sipeta-hero-metric {
+  padding: 1rem 1rem;
+  border-right: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.sipeta-hero-metric:last-child {
+  border-right: none;
+}
+
+.sipeta-hero-metric-val {
+  display: block;
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 2.2vw, 1.85rem);
+  font-weight: 700;
+  line-height: 1.1;
+  color: #FFFFFF;
+  font-variant-numeric: tabular-nums;
+}
+
+.sipeta-hero-metric-lbl {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--sipeta-hero-muted);
+}
+
+/* ==========================================================================
+   Segmented Control Mode Switch (Replaces Raw Bootstrap Nav Tabs)
+   ========================================================================== */
+.sipeta-segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding: 0.35rem;
+  background-color: var(--sipeta-bg-subtle);
+  border: 1px solid var(--sipeta-border-subtle);
+  border-radius: 0.75rem;
+}
+
+.sipeta-segmented .nav-link {
+  border: none;
+  background: transparent;
+  color: var(--sipeta-muted);
+  font-weight: 600;
+  font-size: 0.9rem;
+  min-height: 44px;
+  padding: 0.5rem 1.1rem;
+  border-radius: 0.55rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition:
+    background-color 180ms var(--ease-out),
+    color 180ms var(--ease-out),
+    box-shadow 180ms var(--ease-out),
+    transform 140ms var(--ease-out);
+}
+
+.sipeta-segmented .nav-link:active {
+  transform: scale(0.97);
+}
+
+.sipeta-segmented .nav-link:hover {
+  color: var(--sipeta-primary);
+}
+
+.sipeta-segmented .nav-link.active {
+  background-color: var(--sipeta-surface);
+  color: var(--sipeta-primary);
+  font-weight: 700;
+  box-shadow: var(--sipeta-shadow-sm);
+}
+
+/* ==========================================================================
+   Master-Detail Public Portal Workbench
+   ========================================================================== */
+.sipeta-directory-rail {
   background-color: var(--sipeta-surface);
   border: 1px solid var(--sipeta-border-subtle);
   border-radius: var(--sipeta-radius);
-  padding: 0.9rem 1rem;
-  text-align: left;
-  width: 100%;
-  min-height: 76px;
+  box-shadow: var(--sipeta-shadow-sm);
+  overflow: hidden;
+}
+
+@media (min-width: 992px) {
+  .sipeta-directory-rail {
+    position: sticky;
+    top: 84px;
+  }
+
+  .sipeta-directory-scroll {
+    max-height: calc(100vh - 230px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: var(--sipeta-border) transparent;
+  }
+}
+
+.sipeta-cat-chips {
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 0.35rem;
-  color: var(--sipeta-text);
-  transition: border-color 150ms ease, background-color 150ms ease;
+  flex-wrap: wrap;
+  gap: 0.4rem;
 }
 
-.sipeta-report-card:hover {
+.sipeta-cat-chip {
+  min-height: 36px;
+  padding: 0.28rem 0.72rem;
+  border-radius: 999px;
+  border: 1px solid var(--sipeta-border-subtle);
+  background: var(--sipeta-bg);
+  color: var(--sipeta-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition:
+    background-color 150ms var(--ease-out),
+    border-color 150ms var(--ease-out),
+    color 150ms var(--ease-out),
+    transform 130ms var(--ease-out);
+}
+
+.sipeta-cat-chip:active {
+  transform: scale(0.96);
+}
+
+.sipeta-cat-chip:hover {
   border-color: var(--sipeta-primary);
-  background-color: var(--sipeta-primary-soft);
-}
-
-.sipeta-report-card[aria-pressed="true"],
-.sipeta-report-card.is-selected {
-  border: 2px solid var(--sipeta-primary);
-  background-color: var(--sipeta-primary-soft);
   color: var(--sipeta-primary);
 }
 
-/* Accessible Semantic Badges */
-.badge-sipeta-ok {
-  background-color: var(--sipeta-primary-soft);
-  color: var(--sipeta-primary);
-  border: 1px solid #A7F3D0;
-  font-weight: 600;
+.sipeta-cat-chip.is-active,
+.sipeta-cat-chip[aria-pressed="true"] {
+  background-color: var(--sipeta-primary);
+  border-color: var(--sipeta-primary);
+  color: #FFFFFF;
 }
 
-.badge-sipeta-warn {
-  background-color: var(--sipeta-accent-soft);
-  color: var(--sipeta-accent-text);
-  border: 1px solid #FDE68A;
-  font-weight: 600;
-}
-
-.badge-sipeta-danger {
-  background-color: var(--sipeta-danger-soft);
-  color: var(--sipeta-danger-text);
-  border: 1px solid #FECACA;
-  font-weight: 600;
-}
-
-.badge-sipeta-info {
-  background-color: var(--sipeta-info-soft);
-  color: var(--sipeta-info-text);
-  border: 1px solid #BAE6FD;
-  font-weight: 600;
-}
-
-/* High-Contrast Alerts */
-.alert-sipeta-success {
-  background-color: var(--sipeta-primary-soft);
-  color: var(--sipeta-primary);
-  border: 1px solid #A7F3D0;
-}
-
-.alert-sipeta-danger {
-  background-color: var(--sipeta-danger-soft);
-  color: var(--sipeta-danger-text);
-  border: 1px solid #FECACA;
-}
-
-.alert-sipeta-warning {
-  background-color: var(--sipeta-accent-soft);
-  color: var(--sipeta-accent-text);
-  border: 1px solid #FDE68A;
-}
-
-.alert-sipeta-info {
-  background-color: var(--sipeta-info-soft);
-  color: var(--sipeta-info-text);
-  border: 1px solid #BAE6FD;
-}
-
-/* Tables & Financial Numerals */
-.table-sipeta {
-  margin-bottom: 0;
-  vertical-align: middle;
-}
-
-.table-sipeta thead th {
-  background-color: #F1F5F9;
-  color: var(--sipeta-text);
+.sipeta-dir-group-title {
+  font-size: 0.72rem;
   font-weight: 700;
-  font-size: 0.85rem;
-  border-bottom: 2px solid var(--sipeta-border);
-  white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--sipeta-muted);
+  padding: 0.75rem 1rem 0.35rem;
+  background-color: var(--sipeta-bg);
+  border-top: 1px solid var(--sipeta-border-subtle);
+  border-bottom: 1px solid var(--sipeta-border-subtle);
 }
 
-.table-sipeta td {
-  border-color: var(--sipeta-border-subtle);
+.sipeta-dir-group:first-child .sipeta-dir-group-title {
+  border-top: none;
+}
+
+.sipeta-dir-item {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--sipeta-border-subtle);
+  padding: 0.78rem 1rem;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  position: relative;
   color: var(--sipeta-text);
+  transition:
+    background-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    transform 130ms var(--ease-out);
 }
 
-.num-col {
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-  white-space: nowrap;
+.sipeta-dir-item:last-child {
+  border-bottom: none;
 }
 
-/* Year Selector Pills */
+.sipeta-dir-item::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.5rem;
+  bottom: 0.5rem;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background-color: var(--sipeta-primary);
+  transform: scaleY(0);
+  transition: transform 200ms var(--ease-out);
+}
+
+.sipeta-dir-item:active {
+  transform: scale(0.985);
+}
+
+.sipeta-dir-item:hover {
+  background-color: var(--sipeta-bg);
+}
+
+.sipeta-dir-item.is-selected,
+.sipeta-dir-item[aria-pressed="true"] {
+  background-color: var(--sipeta-primary-soft);
+  color: var(--sipeta-primary);
+}
+
+.sipeta-dir-item.is-selected::before,
+.sipeta-dir-item[aria-pressed="true"]::before {
+  transform: scaleY(1);
+}
+
+.sipeta-icon-box {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  background-color: var(--sipeta-bg-subtle);
+  color: var(--sipeta-primary);
+  transition: background-color 180ms var(--ease-out), color 180ms var(--ease-out), transform 180ms var(--ease-out);
+}
+
+.sipeta-dir-item.is-selected .sipeta-icon-box,
+.sipeta-dir-item[aria-pressed="true"] .sipeta-icon-box {
+  background-color: var(--sipeta-primary);
+  color: #FFFFFF;
+}
+
+.sipeta-dir-chevron {
+  margin-left: auto;
+  color: var(--sipeta-muted);
+  font-size: 0.85rem;
+  transition: transform 180ms var(--ease-out), color 180ms var(--ease-out);
+}
+
+.sipeta-dir-item.is-selected .sipeta-dir-chevron {
+  color: var(--sipeta-primary);
+  transform: translateX(2px);
+}
+
+/* Active Document Workspace (Right Column) */
+.sipeta-workspace-toolbar {
+  background-color: var(--sipeta-surface);
+  border: 1px solid var(--sipeta-border-subtle);
+  border-radius: var(--sipeta-radius);
+  box-shadow: var(--sipeta-shadow-sm);
+}
+
 .year-pill {
   min-height: 40px;
   min-width: 68px;
-  padding: 0.35rem 0.85rem;
-  border-radius: var(--sipeta-radius-sm);
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
   border: 1px solid var(--sipeta-border);
   background: var(--sipeta-surface);
   color: var(--sipeta-text);
   font-weight: 600;
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    color 160ms var(--ease-out),
+    transform 130ms var(--ease-out);
+}
+
+.year-pill:active {
+  transform: scale(0.96);
 }
 
 .year-pill:hover {
   border-color: var(--sipeta-primary);
+  background-color: var(--sipeta-primary-soft);
   color: var(--sipeta-primary);
 }
 
@@ -385,11 +872,553 @@ main {
   background-color: var(--sipeta-primary);
   border-color: var(--sipeta-primary);
   color: #FFFFFF;
+  box-shadow: 0 2px 6px rgba(10, 61, 41, 0.22);
 }
 
-/* Forms */
+/* ==========================================================================
+   Interactive 5-Star Rating Picker & Score Distribution
+   ========================================================================== */
+.sipeta-star-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sipeta-star-option {
+  position: relative;
+}
+
+.sipeta-star-option input[type="radio"] {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.sipeta-star-btn {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  border: 1px solid var(--sipeta-border-subtle);
+  background-color: var(--sipeta-bg);
+  color: #8C9790;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    color 160ms var(--ease-out);
+}
+
+.sipeta-star-option input[type="radio"]:focus-visible + .sipeta-star-btn {
+  outline: 3px solid var(--sipeta-primary);
+  outline-offset: 2px;
+}
+
+.sipeta-star-btn.is-lit {
+  background-color: var(--sipeta-accent-soft);
+  border-color: var(--sipeta-accent-border);
+  color: var(--sipeta-accent);
+}
+
+.sipeta-star-btn.is-active-pick {
+  transform: scale(1.08);
+  box-shadow: 0 6px 14px -4px rgba(154, 91, 8, 0.28);
+}
+
+.sipeta-star-label {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--sipeta-primary);
+  min-height: 1.4rem;
+}
+
+.sipeta-dist-bar {
+  height: 10px;
+  border-radius: 999px;
+  background-color: var(--sipeta-bg-subtle);
+  overflow: hidden;
+}
+
+.sipeta-dist-fill {
+  height: 100%;
+  border-radius: 999px;
+  background-color: var(--sipeta-primary);
+  width: 0;
+  transition: width 600ms var(--ease-out);
+}
+
+/* ==========================================================================
+   Split-Screen Institutional Auth Layout (/auth)
+   ========================================================================== */
+.sipeta-auth-shell {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr;
+  background-color: var(--sipeta-bg);
+}
+
+@media (min-width: 992px) {
+  .sipeta-auth-shell {
+    grid-template-columns: 1.05fr 0.95fr;
+  }
+}
+
+.sipeta-auth-brand {
+  background:
+    radial-gradient(circle at 18% 20%, rgba(217, 155, 38, 0.16), transparent 45%),
+    linear-gradient(155deg, #0A3D29 0%, #072B1C 62%, #0E4D34 100%);
+  color: #FFFFFF;
+  padding: 2.25rem 1.75rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-bottom: 3px solid var(--sipeta-gold-line);
+}
+
+@media (min-width: 992px) {
+  .sipeta-auth-brand {
+    padding: 3.25rem 3.5rem;
+    border-bottom: none;
+    border-right: 4px solid var(--sipeta-gold-line);
+  }
+}
+
+.sipeta-auth-pillar {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  padding: 0.85rem 1rem;
+  border-radius: var(--sipeta-radius-sm);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.sipeta-auth-pillar i {
+  color: var(--sipeta-gold-on-dark);
+  font-size: 1.15rem;
+  margin-top: 0.1rem;
+}
+
+.sipeta-auth-form-col {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1.25rem;
+}
+
+.sipeta-auth-card {
+  width: 100%;
+  max-width: 440px;
+  background-color: var(--sipeta-surface);
+  border: 1px solid var(--sipeta-border-subtle);
+  border-radius: var(--sipeta-radius-lg);
+  box-shadow: var(--sipeta-shadow-md);
+  padding: 2rem 1.75rem;
+}
+
+@media (min-width: 576px) {
+  .sipeta-auth-card {
+    padding: 2.5rem 2.25rem;
+  }
+}
+
+/* ==========================================================================
+   Authenticated Admin & Monitoring App Shell (Collapsible Sidebar)
+   ========================================================================== */
+.sipeta-admin-layout {
+  display: flex;
+  min-height: 100vh;
+  background-color: var(--sipeta-bg);
+}
+
+.sipeta-sidebar {
+  display: none;
+  flex-direction: column;
+  width: var(--sidebar-width);
+  flex: 0 0 var(--sidebar-width);
+  background-color: var(--sipeta-surface);
+  border-right: 1px solid var(--sipeta-border-subtle);
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  z-index: 1020;
+  transition: width 220ms var(--ease-drawer), flex-basis 220ms var(--ease-drawer);
+}
+
+@media (min-width: 992px) {
+  .sipeta-sidebar {
+    display: flex;
+  }
+}
+
+.sipeta-sidebar-header {
+  height: var(--topbar-height);
+  padding: 0 1rem;
+  border-bottom: 1px solid var(--sipeta-border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.sipeta-sidebar-nav {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 0.85rem 0.75rem 1.25rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--sipeta-border) transparent;
+}
+
+.sipeta-sidebar-group {
+  margin-bottom: 1rem;
+}
+
+.sipeta-sidebar-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--sipeta-muted);
+  padding: 0.35rem 0.75rem;
+  margin-bottom: 0.25rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sipeta-side-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--sipeta-radius-sm);
+  color: var(--sipeta-text);
+  font-size: 0.88rem;
+  font-weight: 500;
+  text-decoration: none;
+  margin-bottom: 0.15rem;
+  white-space: nowrap;
+  transition:
+    background-color 150ms var(--ease-out),
+    color 150ms var(--ease-out),
+    transform 130ms var(--ease-out);
+}
+
+.sipeta-side-link i {
+  font-size: 1.05rem;
+  width: 22px;
+  text-align: center;
+  flex-shrink: 0;
+  color: var(--sipeta-muted);
+  transition: color 150ms var(--ease-out);
+}
+
+.sipeta-side-link:active {
+  transform: scale(0.98);
+}
+
+.sipeta-side-link:hover {
+  background-color: var(--sipeta-bg);
+  color: var(--sipeta-primary);
+}
+
+.sipeta-side-link:hover i {
+  color: var(--sipeta-primary);
+}
+
+.sipeta-side-link.active,
+.sipeta-side-link[aria-current="page"] {
+  background-color: var(--sipeta-primary-soft);
+  color: var(--sipeta-primary);
+  font-weight: 700;
+}
+
+.sipeta-side-link.active i,
+.sipeta-side-link[aria-current="page"] i {
+  color: var(--sipeta-primary);
+}
+
+.sipeta-side-link.active::before,
+.sipeta-side-link[aria-current="page"]::before {
+  content: '';
+  position: absolute;
+  left: -0.75rem;
+  top: 0.45rem;
+  bottom: 0.45rem;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background-color: var(--sipeta-primary);
+}
+
+.sipeta-sidebar-footer {
+  padding: 0.75rem;
+  border-top: 1px solid var(--sipeta-border-subtle);
+  background-color: var(--sipeta-bg);
+}
+
+/* Collapsed Desktop Icon Rail State */
+body.sidebar-collapsed .sipeta-sidebar {
+  width: var(--sidebar-rail);
+  flex-basis: var(--sidebar-rail);
+}
+
+body.sidebar-collapsed .sipeta-sidebar .sipeta-brand-text,
+body.sidebar-collapsed .sipeta-sidebar .sipeta-sidebar-label,
+body.sidebar-collapsed .sipeta-sidebar .sipeta-side-text {
+  display: none;
+}
+
+body.sidebar-collapsed .sipeta-sidebar .sipeta-sidebar-header {
+  justify-content: center;
+  padding: 0 0.5rem;
+}
+
+body.sidebar-collapsed .sipeta-sidebar .sipeta-side-link {
+  justify-content: center;
+  padding: 0.5rem;
+}
+
+body.sidebar-collapsed .sipeta-sidebar .sipeta-side-link.active::before {
+  left: -0.5rem;
+}
+
+.sipeta-admin-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sipeta-admin-topbar {
+  height: var(--topbar-height);
+  background-color: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--sipeta-border-subtle);
+  position: sticky;
+  top: 0;
+  z-index: 1010;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.25rem;
+  gap: 0.75rem;
+}
+
+.sipeta-admin-content {
+  flex: 1 0 auto;
+  padding: 1.5rem 1.25rem 2.25rem;
+}
+
+@media (min-width: 992px) {
+  .sipeta-admin-content {
+    padding: 1.75rem 2rem 2.5rem;
+  }
+}
+
+/* ==========================================================================
+   Monitoring Radial Ring & Interactive Filter Cards
+   ========================================================================== */
+.sipeta-radial-wrap {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  flex-shrink: 0;
+}
+
+.sipeta-radial-svg {
+  width: 112px;
+  height: 112px;
+  transform: rotate(-90deg);
+}
+
+.sipeta-radial-track {
+  fill: none;
+  stroke: var(--sipeta-bg-subtle);
+  stroke-width: 10;
+}
+
+.sipeta-radial-fill {
+  fill: none;
+  stroke: var(--sipeta-primary);
+  stroke-width: 10;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 680ms var(--ease-out);
+}
+
+.sipeta-radial-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.sipeta-stat-filter {
+  width: 100%;
+  text-align: left;
+  background-color: var(--sipeta-surface);
+  border: 1px solid var(--sipeta-border-subtle);
+  border-radius: var(--sipeta-radius);
+  padding: 1rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  color: var(--sipeta-text);
+  box-shadow: var(--sipeta-shadow-sm);
+  transition:
+    transform 160ms var(--ease-out),
+    border-color 160ms var(--ease-out),
+    box-shadow 180ms var(--ease-out),
+    background-color 160ms var(--ease-out);
+}
+
+.sipeta-stat-filter:active {
+  transform: scale(0.97);
+}
+
+.sipeta-stat-filter.is-active,
+.sipeta-stat-filter[aria-pressed="true"] {
+  border-color: var(--sipeta-primary);
+  background-color: var(--sipeta-primary-soft);
+  box-shadow: 0 0 0 1px var(--sipeta-primary);
+}
+
+/* ==========================================================================
+   Dark Code Reveal Box (API Keys & API Docs curl)
+   ========================================================================== */
+.sipeta-code-box {
+  background-color: var(--sipeta-code-bg);
+  color: var(--sipeta-code-text);
+  border: 1px solid var(--sipeta-code-border);
+  border-radius: var(--sipeta-radius);
+  padding: 1rem 1.15rem;
+  font-family: var(--font-mono);
+  font-size: 0.84rem;
+  line-height: 1.55;
+  overflow-x: auto;
+}
+
+.sipeta-code-box code {
+  color: inherit;
+  background: transparent;
+}
+
+/* ==========================================================================
+   Semantic Badges & Alerts (WCAG AA/AAA)
+   ========================================================================== */
+.badge {
+  font-weight: 600;
+  padding: 0.4em 0.7em;
+  border-radius: 6px;
+}
+
+.badge-sipeta-ok {
+  background-color: var(--sipeta-primary-soft);
+  color: var(--sipeta-primary);
+  border: 1px solid var(--sipeta-primary-border);
+}
+
+.badge-sipeta-warn {
+  background-color: var(--sipeta-accent-soft);
+  color: var(--sipeta-accent-text);
+  border: 1px solid var(--sipeta-accent-border);
+}
+
+.badge-sipeta-danger {
+  background-color: var(--sipeta-danger-soft);
+  color: var(--sipeta-danger-text);
+  border: 1px solid var(--sipeta-danger-border);
+}
+
+.badge-sipeta-info {
+  background-color: var(--sipeta-info-soft);
+  color: var(--sipeta-info-text);
+  border: 1px solid var(--sipeta-info-border);
+}
+
+.alert {
+  border-radius: var(--sipeta-radius);
+}
+
+.alert-sipeta-success {
+  background-color: var(--sipeta-primary-soft);
+  color: var(--sipeta-primary);
+  border: 1px solid var(--sipeta-primary-border);
+}
+
+.alert-sipeta-danger {
+  background-color: var(--sipeta-danger-soft);
+  color: var(--sipeta-danger-text);
+  border: 1px solid var(--sipeta-danger-border);
+}
+
+.alert-sipeta-warning {
+  background-color: var(--sipeta-accent-soft);
+  color: var(--sipeta-accent-text);
+  border: 1px solid var(--sipeta-accent-border);
+}
+
+.alert-sipeta-info {
+  background-color: var(--sipeta-info-soft);
+  color: var(--sipeta-info-text);
+  border: 1px solid var(--sipeta-info-border);
+}
+
+/* ==========================================================================
+   Tables & Forms
+   ========================================================================== */
+.table-sipeta {
+  margin-bottom: 0;
+  vertical-align: middle;
+}
+
+.table-sipeta thead th {
+  background-color: var(--sipeta-bg);
+  color: var(--sipeta-muted);
+  font-weight: 700;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid var(--sipeta-border-subtle);
+  padding: 0.85rem 1rem;
+  white-space: nowrap;
+}
+
+.table-sipeta tbody td {
+  border-color: var(--sipeta-border-subtle);
+  color: var(--sipeta-text);
+  padding: 0.82rem 1rem;
+  transition: background-color 140ms var(--ease-out);
+}
+
+.table-sipeta tbody tr:hover td {
+  background-color: #F7FAF8;
+}
+
+.table-sipeta tfoot td {
+  background-color: var(--sipeta-bg);
+  padding: 0.85rem 1rem;
+  border-top: 2px solid var(--sipeta-border-subtle);
+}
+
+.num-col {
+  text-align: right;
+  white-space: nowrap;
+}
+
 .form-label {
   font-weight: 600;
+  font-size: 0.88rem;
   color: var(--sipeta-text);
   margin-bottom: 0.35rem;
 }
@@ -397,16 +1426,119 @@ main {
 .form-control,
 .form-select {
   min-height: 44px;
-  border-color: var(--sipeta-border);
+  border-radius: var(--sipeta-radius-sm);
+  border: 1px solid var(--sipeta-border);
   color: var(--sipeta-text);
+  background-color: var(--sipeta-surface);
+  transition: border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--sipeta-primary);
+  box-shadow: var(--sipeta-focus-ring);
 }
 
 .form-control::placeholder {
-  color: #64748B;
+  color: #5C6B65;
 }
 
 .form-text {
   color: var(--sipeta-muted);
+}
+
+/* ==========================================================================
+   Shimmer Skeleton Loader (Zero Layout Shift during AJAX)
+   ========================================================================== */
+.sipeta-skeleton-card {
+  background-color: var(--sipeta-surface);
+  border: 1px solid var(--sipeta-border-subtle);
+  border-radius: var(--sipeta-radius);
+  padding: 1.5rem;
+}
+
+.sipeta-skeleton-line {
+  height: 14px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #E8ECE7 25%, #F4F6F3 50%, #E8ECE7 75%);
+  background-size: 200% 100%;
+  animation: sipetaShimmer 1.3s ease-in-out infinite;
+}
+
+/* ==========================================================================
+   Purposeful Motion, Hover Lift & Staggered Reveal (MOTION 2)
+   ========================================================================== */
+@keyframes sipetaShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@keyframes sipetaPopIn {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes sipetaPanelEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.sipeta-panel-enter {
+  animation: sipetaPanelEnter 240ms var(--ease-out) both;
+}
+
+/* Reveal-on-enter via sipeta-motion.js */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 320ms var(--ease-out), transform 320ms var(--ease-out);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+[data-reveal].is-visible,
+.no-js [data-reveal] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Hover lift gated strictly for pointer/mouse devices (emil-design-eng) */
+@media (hover: hover) and (pointer: fine) {
+  .sipeta-lift {
+    transition: transform 200ms var(--ease-out), box-shadow 200ms var(--ease-out), border-color 180ms var(--ease-out);
+  }
+
+  .sipeta-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--sipeta-shadow-md);
+    border-color: var(--sipeta-primary-border);
+  }
+
+  .sipeta-stat-filter:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--sipeta-shadow-md);
+    border-color: var(--sipeta-primary-border);
+  }
+
+  .sipeta-dir-item:hover .sipeta-dir-chevron {
+    transform: translateX(3px);
+    color: var(--sipeta-primary);
+  }
+
+  .sipeta-star-btn:hover {
+    transform: scale(1.1);
+  }
 }
 
 /* Footer */
@@ -414,35 +1546,75 @@ main {
   background-color: var(--sipeta-surface);
   border-top: 1px solid var(--sipeta-border-subtle);
   color: var(--sipeta-muted);
-  font-size: 0.875rem;
+  font-size: 0.86rem;
 }
 
-.text-secondary-readable {
-  color: var(--sipeta-muted);
-}
-
-/* Reduced Motion (R-39) */
+/* Reduced Motion Respect (R-39) */
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .sipeta-skeleton-line {
+    animation: none !important;
+    background: #E8ECE7;
+  }
+
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
   }
 }
 
 /* Mobile Reflow Refinements (R-03) */
 @media (max-width: 767.98px) {
   .sipeta-hero {
-    padding-top: 1.5rem !important;
-    padding-bottom: 1.5rem !important;
+    border-radius: var(--sipeta-radius);
   }
-  .btn-group-responsive {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
+
+  .sipeta-hero-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .btn-group-responsive .btn {
-    flex: 1 1 auto;
+
+  .sipeta-hero-metric {
+    padding: 0.75rem 0.6rem;
+  }
+
+  .sipeta-hero-metric-val {
+    font-size: 1.2rem;
+  }
+
+  .sipeta-hero-metric-lbl {
+    font-size: 0.7rem;
+  }
+
+  .sipeta-segmented {
+    width: 100%;
+  }
+
+  .sipeta-segmented .nav-item {
+    flex: 1 1 0;
+  }
+
+  .sipeta-segmented .nav-link {
+    width: 100%;
+    justify-content: center;
+    padding: 0.5rem 0.65rem;
+    font-size: 0.84rem;
+  }
+
+  .sipeta-admin-topbar {
+    padding: 0 0.85rem;
+  }
+
+  .sipeta-admin-content {
+    padding: 1.15rem 0.85rem 2rem;
   }
 }

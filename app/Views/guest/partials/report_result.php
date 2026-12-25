@@ -26,14 +26,14 @@ if ($bulan !== null) {
     ]) ?>
 <?php else : ?>
     <div class="sipeta-card overflow-hidden">
-        <div class="p-3 p-md-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="p-3 p-md-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2" style="background-color: var(--sipeta-bg);">
             <div>
-                <h3 class="h5 fw-bold mb-1"><?= esc($def['full_title']) ?></h3>
-                <p class="small text-secondary-readable mb-0">Periode: <?= esc($periodLabel) ?> (<?= esc((string) count($items)) ?> data)</p>
+                <h3 class="h6 fw-bold mb-0"><?= esc($def['full_title']) ?></h3>
+                <p class="small text-secondary-readable mb-0">Periode: <?= esc($periodLabel) ?> &middot; <span class="tabular-nums"><?= esc((string) count($items)) ?> data ditemukan</span></p>
             </div>
-            <a href="<?= esc(base_url('api/v1/' . $slug . '?tahun=' . $tahun), 'attr') ?>" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary">
-                <i class="bi bi-braces" aria-hidden="true"></i> JSON API v1
-            </a>
+            <span class="badge badge-sipeta-ok">
+                <i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i><?= esc($periodLabel) ?>
+            </span>
         </div>
 
         <?php if ($detailType === 'anggaran_rows') : ?>
