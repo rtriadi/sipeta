@@ -67,11 +67,11 @@
     </div>
 </section>
 
-<!-- 16 Dataset Endpoints with Live Search -->
+<!-- Dataset Endpoints with Live Search -->
 <div class="sipeta-card overflow-hidden mb-4" data-reveal>
     <div class="p-3 p-md-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-3">
         <div>
-            <h2 class="h5 font-display fw-bold mb-1">Endpoint Dataset Transparansi (16 Resource)</h2>
+            <h2 class="h5 font-display fw-bold mb-1">Endpoint Dataset Transparansi (<?= esc((string) count($reports)) ?> Resource)</h2>
             <p class="small text-secondary-readable mb-0">GET terbuka untuk publik; POST, PUT, PATCH, dan DELETE khusus Bearer Admin.</p>
         </div>
         <div style="min-width: 240px;">
@@ -138,7 +138,7 @@
                 <tr><td><span class="badge badge-sipeta-info">POST</span></td><td><code class="font-mono-code">/api/v1/auth/logout</code></td><td>Bearer Token</td><td>Cabut Bearer token saat ini (204 No Content)</td></tr>
                 <tr><td><span class="badge badge-sipeta-ok">GET</span></td><td><code class="font-mono-code">/api/v1/ratings/summary</code></td><td>Publik</td><td>Ringkasan distribusi dan rata-rata rating</td></tr>
                 <tr><td><span class="badge badge-sipeta-info">POST</span></td><td><code class="font-mono-code">/api/v1/ratings</code></td><td>Publik (1 per IP)</td><td>Kirim penilaian kepuasan masyarakat</td></tr>
-                <tr><td><span class="badge badge-sipeta-ok">GET</span></td><td><code class="font-mono-code">/api/v1/monitoring/completeness?tahun=<?= esc(date('Y')) ?></code></td><td>Bearer (Admin / Monitor)</td><td>Status kelengkapan seluruh 16 modul laporan</td></tr>
+                <tr><td><span class="badge badge-sipeta-ok">GET</span></td><td><code class="font-mono-code">/api/v1/monitoring/completeness?tahun=<?= esc(date('Y')) ?></code></td><td>Bearer (Admin / Monitor)</td><td>Status kelengkapan seluruh <?= esc((string) count($reports)) ?> modul laporan</td></tr>
                 <tr><td><span class="badge badge-sipeta-ok">GET</span></td><td><code class="font-mono-code">/api/v1/users</code></td><td>Bearer (Admin)</td><td>Daftar pengguna (tanpa kolom password)</td></tr>
                 <tr><td><span class="badge badge-sipeta-ok">GET</span> <span class="badge badge-sipeta-info">POST</span></td><td><code class="font-mono-code">/api/v1/api-keys</code></td><td>Bearer (Admin)</td><td>Daftar dan buat API Key mitra (<code>X-API-Key</code>)</td></tr>
                 <tr><td><span class="badge badge-sipeta-info">POST</span></td><td><code class="font-mono-code">/api/v1/api-keys/{id}/rotate</code></td><td>Bearer (Admin)</td><td>Putar ulang API Key mitra (kunci lama langsung dicabut)</td></tr>

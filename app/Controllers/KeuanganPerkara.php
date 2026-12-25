@@ -2,10 +2,16 @@
 
 namespace App\Controllers;
 
-class KeuanganPerkara extends BaseUnifiedReportController
+use CodeIgniter\HTTP\RedirectResponse;
+
+/**
+ * Legacy KeuanganPerkara route cleanly redirected to BiayaPerkara
+ * (both refer to Laporan Keuangan Biaya Perkara in the unified yearly document model).
+ */
+class KeuanganPerkara extends BaseController
 {
-    protected function reportSlug(): string
+    public function index(): RedirectResponse
     {
-        return 'keuangan-perkara';
+        return redirect()->to(base_url('biayaperkara'));
     }
 }

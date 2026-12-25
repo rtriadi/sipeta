@@ -76,10 +76,11 @@ $routes->group('', ['filter' => ['auth', 'role:admin']], static function (RouteC
     $routes->post('apikeys/rotate/(:num)', 'ApiKeys::rotate/$1');
     $routes->post('apikeys/delete/(:num)', 'ApiKeys::delete/$1');
 
-    // Legacy alias PermohonanInformasi -> InformasiPublik
+    // Legacy aliases -> canonical routes
     $routes->get('permohonaninformasi', 'PermohonanInformasi::index');
+    $routes->get('keuanganperkara', 'KeuanganPerkara::index');
 
-    // Unified 2-Step Yearly Document Reports (All 16 Transparency Reports)
+    // Unified 2-Step Yearly Document Reports (All 15 Transparency Reports)
     // Step 1: Create Year -> Step 2: Add Document Name + Google Drive/HTTPS Link
     $unifiedReportModules = [
         'dipa'              => 'Dipa',
@@ -90,7 +91,6 @@ $routes->group('', ['filter' => ['auth', 'role:admin']], static function (RouteC
         'realisasipnbp'     => 'RealisasiPnbp',
         'keuangan'          => 'Keuangan',
         'biayaperkara'      => 'BiayaPerkara',
-        'keuanganperkara'   => 'KeuanganPerkara',
         'informasipublik'   => 'InformasiPublik',
         'pengaduan'         => 'Pengaduan',
         'tahunan'           => 'Tahunan',
@@ -160,12 +160,17 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
     // Discovery Catalog
     $routes->get('reports', 'ReportsController::catalog');
 
-    // All 16 RESTful Transparency Report Resources (Unified Year -> Document Links)
+    // All 15 RESTful Transparency Report Resources (Unified Year -> Document Links)
     $slugs = [
         'dipa', 'rkakl', 'neraca', 'calk', 'realisasi-anggaran', 'realisasi-pnbp', 'keuangan',
-        'biaya-perkara', 'keuangan-perkara', 'informasi-publik', 'pengaduan',
+        'biaya-perkara', 'informasi-publik', 'pengaduan',
         'tahunan', 'lkjip', 'aset-inventaris', 'lhkpn', 'lhkasn',
     ];
+
+    // Backward-compatible read aliases for keuangan-perkara -> biaya-perkara
+    $routes->get('keuangan-perkara', 'ReportsController::index/biaya-perkara');
+    $routes->get('keuangan-perkara/(:num)', 'ReportsController::show/biaya-perkara/$1');
+    $routes->get('keuangan-perkara/(:num)/details', 'ReportsController::listDetails/biaya-perkara/$1');
 
     foreach ($slugs as $slug) {
         // Public Read Endpoints

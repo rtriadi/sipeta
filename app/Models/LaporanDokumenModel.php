@@ -44,3 +44,4 @@ class LaporanDokumenModel extends Model
         return is_array($row) ? $row : null;
     }
 }
+

@@ -25,7 +25,7 @@
                 <div class="sipeta-auth-pillar" data-reveal>
                     <i class="bi bi-folder-check" aria-hidden="true"></i>
                     <div>
-                        <div class="fw-semibold text-white small">16 Kategori Dokumen Terstruktur</div>
+                        <div class="fw-semibold text-white small">15 Kategori Dokumen Terstruktur</div>
                         <div class="small" style="color: var(--sipeta-hero-muted);">Kelola DIPA, RKA-KL, Realisasi Anggaran, Keuangan Perkara, SAKIP, hingga LHKPN dari satu ruang kerja.</div>
                     </div>
                 </div>

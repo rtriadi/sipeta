@@ -21,7 +21,6 @@ $slugIcons = [
     'realisasi-pnbp'     => 'bi-cash-stack',
     'keuangan'           => 'bi-wallet2',
     'biaya-perkara'      => 'bi-receipt',
-    'keuangan-perkara'   => 'bi-file-earmark-spreadsheet',
     'informasi-publik'   => 'bi-megaphone',
     'pengaduan'          => 'bi-chat-square-text',
     'tahunan'            => 'bi-calendar2-check',
@@ -39,7 +38,7 @@ $slugIcons = [
             <div class="sipeta-hero-eyebrow">Keterbukaan Informasi Publik Resmi</div>
             <h1 class="sipeta-hero-title">Portal Transparansi Pengadilan Agama Gorontalo</h1>
             <p class="sipeta-hero-subtitle mb-4">
-                Telusuri dokumen anggaran DIPA, realisasi belanja, keuangan perkara, akuntabilitas SAKIP, hingga kepatuhan LHKPN secara langsung.
+                Telusuri dokumen anggaran DIPA, realisasi belanja, biaya perkara, akuntabilitas SAKIP, hingga kepatuhan LHKPN secara langsung.
             </p>
 
             <div class="sipeta-hero-search">
@@ -49,7 +48,7 @@ $slugIcons = [
                     type="search"
                     id="portal-quick-search"
                     class="sipeta-hero-search-input"
-                    placeholder="Cari laporan: DIPA, LHKPN, Keuangan Perkara, Pengaduan..."
+                    placeholder="Cari laporan: DIPA, LHKPN, Biaya Perkara, Pengaduan..."
                     autocomplete="off"
                 >
                 <kbd id="portal-quick-search-kbd" class="sipeta-hero-search-kbd d-none d-sm-inline" aria-hidden="true">/</kbd>

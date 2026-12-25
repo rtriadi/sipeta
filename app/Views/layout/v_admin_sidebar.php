@@ -29,8 +29,7 @@ if ($role === 'admin') {
     $groups[] = [
         'label' => 'Perkara & Publik',
         'items' => [
-            ['route' => 'biayaperkara', 'match' => ['biayaperkara'], 'icon' => 'bi-receipt', 'title' => 'Biaya Perkara'],
-            ['route' => 'keuanganperkara', 'match' => ['keuanganperkara'], 'icon' => 'bi-file-earmark-spreadsheet', 'title' => 'Keuangan Perkara'],
+            ['route' => 'biayaperkara', 'match' => ['biayaperkara', 'keuanganperkara'], 'icon' => 'bi-receipt', 'title' => 'Biaya Perkara'],
             ['route' => 'informasipublik', 'match' => ['informasipublik', 'permohonaninformasi'], 'icon' => 'bi-megaphone', 'title' => 'Informasi Publik (PPID)'],
             ['route' => 'pengaduan', 'match' => ['pengaduan'], 'icon' => 'bi-chat-square-text', 'title' => 'Pelayanan Pengaduan'],
         ],

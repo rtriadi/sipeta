@@ -53,3 +53,4 @@ class UnifyReportsToYearlyDocumentModel extends Migration
         $this->forge->dropTable('laporan_tahun', true);
     }
 }
+

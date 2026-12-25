@@ -37,7 +37,7 @@ final class RestApiV1Test extends CIUnitTestCase
         $cat->assertStatus(200);
         $this->assertStringContainsString('application/json', $cat->response()->getHeaderLine('Content-Type'));
         $json = json_decode((string) $cat->response()->getBody(), true);
-        $this->assertSame(16, $json['data']['total']);
+        $this->assertSame(15, $json['data']['total']);
 
         $spec = $this->get('api/v1/openapi.yaml');
         $spec->assertStatus(200);
@@ -178,9 +178,10 @@ final class RestApiV1Test extends CIUnitTestCase
         $this->assertSame(99, (int) $rows[0]['id']);
         $this->assertSame('DIPA 01 Tahun 2025', $rows[0]['nama']);
 
-        // Previously broken aliases in listApiIS now resolve cleanly
+        // Previously broken aliases and merged keuangan_perkara alias now resolve cleanly
         $this->get('api?kode=permohonan_informasi&tahun=2025')->assertStatus(200);
         $this->get('api?kode=keuangan_perkara&tahun=2025')->assertStatus(200);
+        $this->get('api/v1/keuangan-perkara')->assertStatus(200);
 
         // Unknown kode now properly returns HTTP 404 Problem+JSON (not HTTP 200!)
         $notFound = $this->get('api?kode=tidak_ada');

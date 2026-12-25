@@ -5,8 +5,8 @@ namespace Config;
 use CodeIgniter\Config\BaseConfig;
 
 /**
- * Single source of truth for all 16 SIPETA transparency datasets.
- * All 16 reports share the unified 2-level yearly document model:
+ * Single source of truth for all 15 SIPETA transparency datasets.
+ * All 15 reports share the unified 2-level yearly document model:
  * `laporan_tahun` (jenis_laporan + tahun) -> `laporan_dokumen` (nama + tautan Google Drive/URL).
  */
 class ReportCatalog extends BaseConfig
@@ -165,26 +165,7 @@ class ReportCatalog extends BaseConfig
             'fields'        => ['id', 'jenis_laporan', 'tahun', 'created_at', 'updated_at'],
             'detail_fields' => ['id', 'id_laporan_tahun', 'nama', 'laporan', 'created_at', 'updated_at'],
             'sortable'      => ['id', 'tahun', 'created_at'],
-            'description'   => 'Dokumen laporan pengelolaan biaya perkara per tahun.',
-        ],
-        'keuangan-perkara' => [
-            'slug'          => 'keuangan-perkara',
-            'legacy_kode'   => 'keuangan_perkara',
-            'embed_code'    => 16,
-            'title'         => 'Keuangan Perkara',
-            'full_title'    => 'Laporan Rincian Keuangan Perkara',
-            'category'      => 'perkara_publik',
-            'category_lbl'  => 'Perkara & Layanan Publik',
-            'table'         => 'laporan_tahun',
-            'detail_table'  => 'laporan_dokumen',
-            'detail_fk'     => 'id_laporan_tahun',
-            'detail_type'   => 'unified_doc_link',
-            'period_type'   => 'year',
-            'admin_route'   => 'keuanganperkara',
-            'fields'        => ['id', 'jenis_laporan', 'tahun', 'created_at', 'updated_at'],
-            'detail_fields' => ['id', 'id_laporan_tahun', 'nama', 'laporan', 'created_at', 'updated_at'],
-            'sortable'      => ['id', 'tahun', 'created_at'],
-            'description'   => 'Dokumen rincian keuangan perkara per tahun.',
+            'description'   => 'Dokumen laporan pengelolaan dan rincian keuangan biaya perkara per tahun.',
         ],
         'informasi-publik' => [
             'slug'          => 'informasi-publik',
@@ -333,7 +314,8 @@ class ReportCatalog extends BaseConfig
         'dipa'                 => 'dipa',
         'keuangan'             => 'keuangan',
         'biaya_perkara'        => 'biaya-perkara',
-        'keuangan_perkara'     => 'keuangan-perkara',
+        'keuangan_perkara'     => 'biaya-perkara',
+        'keuangan-perkara'     => 'biaya-perkara',
         'lhkasn'               => 'lhkasn',
         'lhkpn'                => 'lhkpn',
         'lkjip'                => 'lkjip',
@@ -371,6 +353,9 @@ class ReportCatalog extends BaseConfig
      */
     public function findByEmbedCode(int $code): ?array
     {
+        if ($code === 16) {
+            return $this->reports['biaya-perkara'] ?? null;
+        }
         foreach ($this->reports as $report) {
             if ((int) $report['embed_code'] === $code) {
                 return $report;
