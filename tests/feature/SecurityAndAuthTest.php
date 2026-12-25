@@ -3,10 +3,11 @@
 namespace Tests\Feature;
 
 use App\Database\Seeds\TestSeeder;
-use App\Models\DipaDetailModel;
-use App\Models\DipaModel;
 use App\Models\KeuanganPerkaraModel;
+use App\Models\LaporanDokumenModel;
+use App\Models\LaporanTahunModel;
 use App\Models\ModelAuth;
+use App\Services\LegacyReportMigrator;
 use App\Services\MonitoringService;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
@@ -116,28 +117,27 @@ final class SecurityAndAuthTest extends CIUnitTestCase
             'level'   => 1,
         ];
 
-        $this->db->table('tahunan')->insert([
-            'id'         => 1,
-            'tahun'      => 2025,
-            'nama'       => 'Laporan Tahunan 2025',
-            'laporan'    => 'https://drive.google.com/file/d/demo/view',
-            'created_at' => date('Y-m-d H:i:s'),
+        $this->db->table('laporan_tahun')->insert([
+            'id'            => 1,
+            'jenis_laporan' => 'tahunan',
+            'tahun'         => 2025,
+            'created_at'    => date('Y-m-d H:i:s'),
         ]);
 
         // Attempt CRITICAL-01 payload in `id` field
         $res = $this->withSession($adminSession)
             ->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'])
             ->post('tahunan/update', [
-                'id'           => '1]|phpinfo|max_length[999',
-                'tahun'        => '2025',
-                'nama'         => 'Updated Name',
-                'laporan'      => 'https://drive.google.com/file/d/demo2/view',
-                csrf_token()   => csrf_hash(),
+                'id'         => '1]|phpinfo|max_length[999',
+                'tahun'      => '2026',
+                csrf_token() => csrf_hash(),
             ]);
 
         // Cast to (int) 1 -> safely updates without executing phpinfo
         $res->assertStatus(200);
         $this->assertStringNotContainsString('PHP Version', $res->getBody());
+        $updated = $this->db->table('laporan_tahun')->where('id', 1)->get()->getRowArray();
+        $this->assertSame(2026, (int) $updated['tahun']);
     }
 
     public function testStoredXssInRatingIsEscapedInAdminView(): void
@@ -190,28 +190,117 @@ final class SecurityAndAuthTest extends CIUnitTestCase
 
     public function testCascadingDeleteAndAccurateMonitoringStatus(): void
     {
-        $dipaModel   = new DipaModel();
-        $detailModel = new DipaDetailModel();
+        $yearModel = new LaporanTahunModel();
+        $docModel  = new LaporanDokumenModel();
 
-        $parentId = (int) $dipaModel->insert(['tahun' => 2026], true);
+        $parentId = (int) $yearModel->insert([
+            'jenis_laporan' => 'dipa',
+            'tahun'         => 2026,
+        ], true);
 
-        // Parent with 0 details must be 'incomplete' (not falsely 'uploaded')
+        // Parent year with 0 documents must be 'incomplete' (not falsely 'uploaded')
         $check1  = (new MonitoringService())->getCompleteness(2026);
         $dipaMod = array_values(array_filter($check1['modules'], static fn ($m) => $m['slug'] === 'dipa'))[0];
         $this->assertSame('incomplete', $dipaMod['status']);
         $this->assertFalse($dipaMod['is_uploaded']);
 
-        // Adding detail flips status to 'uploaded'
-        $detailModel->insert(['id_dipa' => $parentId, 'dipa' => '01', 'laporan' => 'https://drive.google.com/file/d/a/view']);
+        // Adding a document link flips status to 'uploaded'
+        $docModel->insert([
+            'id_laporan_tahun' => $parentId,
+            'nama'             => 'DIPA 01 Tahun 2026',
+            'laporan'          => 'https://drive.google.com/file/d/a/view',
+        ]);
         $check2   = (new MonitoringService())->getCompleteness(2026);
         $dipaMod2 = array_values(array_filter($check2['modules'], static fn ($m) => $m['slug'] === 'dipa'))[0];
         $this->assertSame('uploaded', $dipaMod2['status']);
         $this->assertSame(1, $dipaMod2['record_count']);
 
-        // Cascading delete removes both parent and detail rows
-        $this->assertTrue($dipaModel->deleteWithDetails($parentId));
-        $this->assertSame(0, $dipaModel->where('id', $parentId)->countAllResults());
-        $this->assertSame(0, $detailModel->where('id_dipa', $parentId)->countAllResults());
+        // Cascading delete removes both parent year and child document rows
+        $this->assertTrue($yearModel->deleteWithDocuments('dipa', $parentId));
+        $this->assertSame(0, $yearModel->where('id', $parentId)->countAllResults());
+        $this->assertSame(0, $docModel->where('id_laporan_tahun', $parentId)->countAllResults());
+    }
+
+    public function testUnifiedYearlyDocumentWorkflowAcrossFormerNumericReportsAndCrossSlugIsolation(): void
+    {
+        $adminSession = [
+            'log'     => true,
+            'user_id' => 1,
+            'nama'    => 'Administrator SIPETA',
+            'role'    => 'admin',
+            'level'   => 1,
+        ];
+
+        // Former numeric module (pengaduan) now uses Year -> Name + Google Drive link
+        $createYear = $this->withSession($adminSession)
+            ->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'])
+            ->post('pengaduan/store', ['tahun' => '2026', csrf_token() => csrf_hash()]);
+        $createYear->assertStatus(201);
+        $yearId = (int) json_decode((string) $createYear->response()->getBody(), true)['data']['id'];
+
+        // Cross-slug isolation: cannot open pengaduan year inside /dipa/detail/{id}
+        $crossAccess = $this->withSession($adminSession)->get("dipa/detail/{$yearId}");
+        $crossAccess->assertRedirectTo(base_url('dipa'));
+
+        // Open valid detail page and add document link
+        $detailPage = $this->withSession($adminSession)->get("pengaduan/detail/{$yearId}");
+        $detailPage->assertStatus(200);
+        $detailPage->assertSee('Dokumen Pelayanan Pengaduan Tahun 2026');
+
+        $addDoc = $this->withSession($adminSession)->post('pengaduan/tambah', [
+            'id_laporan_tahun' => (string) $yearId,
+            'nama'             => 'Rekap Pelayanan Pengaduan Semester I 2026',
+            'laporan'          => 'https://drive.google.com/file/d/pengaduan-s1-2026/view',
+            csrf_token()       => csrf_hash(),
+        ]);
+        $addDoc->assertRedirectTo(base_url("pengaduan/detail/{$yearId}"));
+
+        $doc = (new LaporanDokumenModel())->where('id_laporan_tahun', $yearId)->first();
+        $this->assertNotNull($doc);
+        $this->assertSame('Rekap Pelayanan Pengaduan Semester I 2026', $doc['nama']);
+
+        // Update document name & URL
+        $this->withSession($adminSession)->post('pengaduan/ubah', [
+            'id'         => (string) $doc['id'],
+            'nama'       => 'Rekap Pelayanan Pengaduan Tahun 2026 (Final)',
+            'laporan'    => 'https://drive.google.com/file/d/pengaduan-final-2026/view',
+            csrf_token() => csrf_hash(),
+        ])->assertRedirectTo(base_url("pengaduan/detail/{$yearId}"));
+
+        $updatedDoc = (new LaporanDokumenModel())->find((int) $doc['id']);
+        $this->assertSame('Rekap Pelayanan Pengaduan Tahun 2026 (Final)', $updatedDoc['nama']);
+
+        // Delete document via POST
+        $this->withSession($adminSession)->post('pengaduan/hapus/' . $doc['id'], [csrf_token() => csrf_hash()])
+            ->assertRedirectTo(base_url("pengaduan/detail/{$yearId}"));
+        $this->assertNull((new LaporanDokumenModel())->find((int) $doc['id']));
+    }
+
+    public function testLegacyReportMigratorPreservesExistingLinksIdempotently(): void
+    {
+        $now = date('Y-m-d H:i:s');
+        $this->db->table('dipa')->insert(['id' => 50, 'tahun' => 2024, 'created_at' => $now]);
+        $this->db->table('dipa_detail')->insert([
+            'id_dipa'    => 50,
+            'dipa'       => '01',
+            'laporan'    => 'https://drive.google.com/file/d/legacy-dipa01/view',
+            'created_at' => $now,
+        ]);
+        $this->db->table('tahunan')->insert([
+            'tahun'      => 2024,
+            'nama'       => 'Laporan Tahunan 2024',
+            'laporan'    => 'https://drive.google.com/file/d/legacy-tahunan/view',
+            'created_at' => $now,
+        ]);
+
+        $firstRun = LegacyReportMigrator::migrateAll($this->db);
+        $this->assertSame(2, $firstRun['years_created']);
+        $this->assertSame(2, $firstRun['docs_migrated']);
+
+        // Running migration again must create 0 duplicates
+        $secondRun = LegacyReportMigrator::migrateAll($this->db);
+        $this->assertSame(0, $secondRun['years_created']);
+        $this->assertSame(0, $secondRun['docs_migrated']);
     }
 
     public function testGuestPortalAndEmbedInformasiWithMissingKodeDoNotCrash(): void

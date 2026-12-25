@@ -22,39 +22,24 @@ $defaultYear  = (int) ($availableYears[0] ?? date('Y'));
         </div>
 
         <div class="row g-2 align-items-end">
-            <div class="col-12 col-md-4">
+            <div class="col-12 col-md-5">
                 <label for="filter-laporan" class="form-label">Jenis Laporan</label>
                 <select id="filter-laporan" name="laporan" class="form-select">
                     <?php foreach ($reports as $slug => $rep) : ?>
-                        <option value="<?= esc($slug, 'attr') ?>" data-period="<?= esc($rep['period_type'], 'attr') ?>" <?= $slug === $selectedSlug ? 'selected' : '' ?>>
+                        <option value="<?= esc($slug, 'attr') ?>" data-period="year" <?= $slug === $selectedSlug ? 'selected' : '' ?>>
                             <?= esc($rep['title']) ?>
                         </option>
                     <?php endforeach; ?>
                 </select>
             </div>
-            <div class="col-6 col-md-2">
+            <div class="col-6 col-md-3">
                 <label for="filter-tahun" class="form-label">Tahun</label>
-                <input type="number" id="filter-tahun" name="tahun" class="form-control" min="2000" max="2100" value="<?= esc((string) $defaultYear, 'attr') ?>">
+                <input type="number" id="filter-tahun" name="tahun" class="form-control tabular-nums" min="2000" max="2100" value="<?= esc((string) $defaultYear, 'attr') ?>">
             </div>
-            <div class="col-6 col-md-3 d-none" id="wrap-bulan">
-                <label for="filter-bulan" class="form-label">Bulan</label>
-                <select id="filter-bulan" name="bulan" class="form-select">
-                    <option value="">Semua Bulan</option>
-                    <?php foreach ($months as $mName) : ?>
-                        <option value="<?= esc($mName, 'attr') ?>"><?= esc($mName) ?></option>
-                    <?php endforeach; ?>
-                </select>
-            </div>
-            <div class="col-6 col-md-3 d-none" id="wrap-semester">
-                <label for="filter-semester" class="form-label">Semester</label>
-                <select id="filter-semester" name="semester" class="form-select">
-                    <option value="">Semua Semester</option>
-                    <option value="Semester I">Semester I</option>
-                    <option value="Semester II">Semester II</option>
-                </select>
-            </div>
-            <div class="col-12 col-md-3">
-                <button type="button" id="btn-cari-laporan" class="btn btn-primary w-100">Tampilkan</button>
+            <div class="col-6 col-md-4">
+                <button type="button" id="btn-cari-laporan" class="btn btn-primary w-100">
+                    <i class="bi bi-search" aria-hidden="true"></i> Tampilkan
+                </button>
             </div>
         </div>
 

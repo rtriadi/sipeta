@@ -2,13 +2,11 @@
 
 namespace App\Services;
 
-use App\Models\RealisasiAnggaranModel;
-use App\Models\RealisasiPnbpModel;
 use Config\ReportCatalog;
 
 /**
  * Serves public transparency data across Home and embeddable Informasi pages
- * with lazy database access, eager-loaded details, and available-year discovery.
+ * from the unified `laporan_tahun` and `laporan_dokumen` tables.
  */
 class TransparencyService
 {
@@ -28,14 +26,13 @@ class TransparencyService
      */
     public function getAvailableYears(string $slug): array
     {
-        $def = $this->catalog->findBySlug($slug);
-        if ($def === null) {
+        if ($this->catalog->findBySlug($slug) === null) {
             return [];
         }
 
-        $rows = $this->db->table($def['table'])
+        $rows = $this->db->table('laporan_tahun')
             ->select('tahun')
-            ->distinct()
+            ->where('jenis_laporan', $slug)
             ->orderBy('tahun', 'DESC')
             ->get()
             ->getResultArray();
@@ -52,31 +49,57 @@ class TransparencyService
     }
 
     /**
-     * Get summary counts and available years for all 16 reports (used to enrich Guest Portal cards).
+     * Get summary document counts and available years for all 16 reports in two lightweight queries.
      *
      * @return array<string, array{total: int, years: list<int>, latest_year: int|null}>
      */
     public function getCatalogStats(): array
     {
         $stats = [];
-        foreach ($this->catalog->reports as $slug => $def) {
-            $years = $this->getAvailableYears($slug);
-            $count = $def['detail_table'] !== null
-                ? (int) $this->db->table($def['detail_table'])->countAllResults()
-                : (int) $this->db->table($def['table'])->countAllResults();
-
+        foreach (array_keys($this->catalog->reports) as $slug) {
             $stats[$slug] = [
-                'total'       => $count,
-                'years'       => $years,
-                'latest_year' => $years[0] ?? null,
+                'total'       => 0,
+                'years'       => [],
+                'latest_year' => null,
             ];
+        }
+
+        $yearRows = $this->db->table('laporan_tahun')
+            ->select('jenis_laporan, tahun')
+            ->orderBy('tahun', 'DESC')
+            ->get()
+            ->getResultArray();
+
+        foreach ($yearRows as $row) {
+            $slug = (string) ($row['jenis_laporan'] ?? '');
+            $yr   = (int) ($row['tahun'] ?? 0);
+            if ($yr > 0 && isset($stats[$slug])) {
+                $stats[$slug]['years'][] = $yr;
+                if ($stats[$slug]['latest_year'] === null) {
+                    $stats[$slug]['latest_year'] = $yr;
+                }
+            }
+        }
+
+        $countRows = $this->db->table('laporan_tahun AS t')
+            ->select('t.jenis_laporan, COUNT(d.id) AS total')
+            ->join('laporan_dokumen AS d', 'd.id_laporan_tahun = t.id', 'inner')
+            ->groupBy('t.jenis_laporan')
+            ->get()
+            ->getResultArray();
+
+        foreach ($countRows as $row) {
+            $slug = (string) ($row['jenis_laporan'] ?? '');
+            if (isset($stats[$slug])) {
+                $stats[$slug]['total'] = (int) ($row['total'] ?? 0);
+            }
         }
 
         return $stats;
     }
 
     /**
-     * Query a transparency dataset for public display with accurate eager-loaded details.
+     * Query a transparency dataset for public display (Year -> List of Document Name + Link).
      *
      * @return array<string, mixed>|null
      */
@@ -92,48 +115,20 @@ class TransparencyService
             $tahun = $availableYears[0] ?? (int) date('Y');
         }
 
-        $bulanClean    = $bulan !== null && trim($bulan) !== '' ? trim($bulan) : null;
-        $semesterClean = $semester !== null && trim($semester) !== '' ? trim($semester) : null;
-
-        $items = [];
-        if ($slug === 'realisasi-anggaran') {
-            $items = (new RealisasiAnggaranModel())->findWithDetailsByPeriod($tahun, $bulanClean);
-        } elseif ($slug === 'realisasi-pnbp') {
-            $items = (new RealisasiPnbpModel())->findWithDetailsByPeriod($tahun, $semesterClean);
-        } elseif ($def['detail_table'] !== null) {
-            $fk     = $def['detail_fk'];
-            $select = implode(', ', array_map(static fn (string $c): string => 'd.' . $c, $def['detail_fields'])) . ', p.tahun';
-
-            $builder = $this->db->table($def['detail_table'] . ' AS d')
-                ->select($select)
-                ->join($def['table'] . ' AS p', "p.id = d.{$fk}", 'inner')
-                ->where('p.tahun', $tahun);
-
-            if ($bulanClean !== null && in_array('bulan', $def['detail_fields'], true)) {
-                $builder->where('d.bulan', $bulanClean);
-            }
-
-            if (in_array('dipa', $def['detail_fields'], true)) {
-                $builder->orderBy('d.dipa', 'ASC');
-            }
-            $builder->orderBy('d.id', 'ASC');
-            $items = $builder->get()->getResultArray();
-        } else {
-            $builder = $this->db->table($def['table'])->where('tahun', $tahun);
-            if ($bulanClean !== null && in_array('bulan', $def['fields'], true)) {
-                $builder->where('bulan', $bulanClean);
-            }
-            if ($semesterClean !== null && in_array('semester', $def['fields'], true)) {
-                $builder->where('semester', $semesterClean);
-            }
-            $items = $builder->orderBy('id', 'ASC')->get()->getResultArray();
-        }
+        $items = $this->db->table('laporan_dokumen AS d')
+            ->select('d.id, d.id_laporan_tahun, d.nama, d.laporan, d.created_at, d.updated_at, t.tahun')
+            ->join('laporan_tahun AS t', 't.id = d.id_laporan_tahun', 'inner')
+            ->where('t.jenis_laporan', $slug)
+            ->where('t.tahun', $tahun)
+            ->orderBy('d.id', 'ASC')
+            ->get()
+            ->getResultArray();
 
         return [
             'definition'      => $def,
             'tahun'           => $tahun,
-            'bulan'           => $bulanClean,
-            'semester'        => $semesterClean,
+            'bulan'           => null,
+            'semester'        => null,
             'available_years' => $availableYears,
             'items'           => $items,
         ];

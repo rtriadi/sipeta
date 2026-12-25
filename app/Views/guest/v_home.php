@@ -251,41 +251,22 @@ $slugIcons = [
                             </div>
                             <div id="year-pills" class="d-flex flex-wrap gap-2 mb-3" aria-label="Pilih tahun tersedia"></div>
 
-                            <!-- Compact Inline Filter Controls -->
+                            <!-- Compact Inline Year Input -->
                             <div class="row g-2 align-items-end">
-                                <div class="col-6 col-sm-3">
-                                    <label for="filter-tahun" class="form-label small mb-1">Tahun Kustom</label>
+                                <div class="col-7 col-sm-4 col-md-3">
+                                    <label for="filter-tahun" class="form-label small mb-1">Cari Tahun Lain</label>
                                     <input
                                         type="number"
                                         id="filter-tahun"
                                         name="tahun"
-                                        class="form-control"
+                                        class="form-control tabular-nums"
                                         min="2000"
                                         max="2100"
                                         value="<?= esc(date('Y'), 'attr') ?>"
                                     >
                                 </div>
 
-                                <div class="col-6 col-sm-4 d-none" id="wrap-bulan">
-                                    <label for="filter-bulan" class="form-label small mb-1">Bulan</label>
-                                    <select id="filter-bulan" name="bulan" class="form-select">
-                                        <option value="">Semua Bulan</option>
-                                        <?php foreach ($months as $mName) : ?>
-                                            <option value="<?= esc($mName, 'attr') ?>"><?= esc($mName) ?></option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                </div>
-
-                                <div class="col-6 col-sm-4 d-none" id="wrap-semester">
-                                    <label for="filter-semester" class="form-label small mb-1">Semester</label>
-                                    <select id="filter-semester" name="semester" class="form-select">
-                                        <option value="">Semua Semester</option>
-                                        <option value="Semester I">Semester I</option>
-                                        <option value="Semester II">Semester II</option>
-                                    </select>
-                                </div>
-
-                                <div class="col-6 col-sm-auto ms-sm-auto">
+                                <div class="col-5 col-sm-auto">
                                     <button type="button" id="btn-cari-laporan" class="btn btn-primary w-100">
                                         <i class="bi bi-search" aria-hidden="true"></i> Tampilkan
                                     </button>

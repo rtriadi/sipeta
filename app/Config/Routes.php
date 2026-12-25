@@ -20,7 +20,7 @@ $routes->get('informasi', 'Informasi::index');
 $routes->get('informasi/(:segment)', 'Informasi::index/$1');
 $routes->get('informasi/cariData', 'Home::cariData');
 $routes->get('informasi/getRating', 'Home::getRating');
-$routes->post('informasi/submit_rating', 'Informasi::submit_rating');
+$routes->post('informasi/submit_rating', 'Home::submit_rating');
 
 // API Documentation UI
 $routes->get('listapi', 'ListApi::index');
@@ -76,45 +76,30 @@ $routes->group('', ['filter' => ['auth', 'role:admin']], static function (RouteC
     $routes->post('apikeys/rotate/(:num)', 'ApiKeys::rotate/$1');
     $routes->post('apikeys/delete/(:num)', 'ApiKeys::delete/$1');
 
-    // Flat AJAX-CRUD Reports (GET for reads, POST for mutations)
-    $flatModules = [
-        'asetinventaris' => 'AsetInventaris',
-        'lhkasn'         => 'Lhkasn',
-        'lkjip'          => 'Lkjip',
-        'tahunan'        => 'Tahunan',
-        'keuangan'       => 'Keuangan',
-        'pengaduan'      => 'Pengaduan',
-    ];
-    foreach ($flatModules as $prefix => $ctrl) {
-        $routes->get($prefix, "{$ctrl}::index");
-        $routes->get("{$prefix}/show", "{$ctrl}::show");
-        $routes->post("{$prefix}/show", "{$ctrl}::show");
-        $routes->post("{$prefix}/store", "{$ctrl}::store");
-        $routes->get("{$prefix}/edit", "{$ctrl}::edit");
-        $routes->post("{$prefix}/edit", "{$ctrl}::edit");
-        $routes->post("{$prefix}/update", "{$ctrl}::update");
-        $routes->post("{$prefix}/destroy", "{$ctrl}::destroy");
-    }
-
-    // Keuangan Perkara (Excel Import + Delete)
-    $routes->get('keuanganperkara', 'KeuanganPerkara::index');
-    $routes->post('keuanganperkara/importExcel', 'KeuanganPerkara::importExcel');
-    $routes->post('keuanganperkara/destroy/(:num)', 'KeuanganPerkara::destroy/$1');
-
     // Legacy alias PermohonanInformasi -> InformasiPublik
     $routes->get('permohonaninformasi', 'PermohonanInformasi::index');
 
-    // Parent + Manual Detail Link Reports
-    $detailLinkModules = [
-        'dipa'            => 'Dipa',
-        'rkakl'           => 'Rkakl',
-        'calk'            => 'Calk',
-        'neraca'          => 'Neraca',
-        'lhkpn'           => 'Lhkpn',
-        'biayaperkara'    => 'BiayaPerkara',
-        'informasipublik' => 'InformasiPublik',
+    // Unified 2-Step Yearly Document Reports (All 16 Transparency Reports)
+    // Step 1: Create Year -> Step 2: Add Document Name + Google Drive/HTTPS Link
+    $unifiedReportModules = [
+        'dipa'              => 'Dipa',
+        'rkakl'             => 'Rkakl',
+        'neraca'            => 'Neraca',
+        'calk'              => 'Calk',
+        'realisasianggaran' => 'RealisasiAnggaran',
+        'realisasipnbp'     => 'RealisasiPnbp',
+        'keuangan'          => 'Keuangan',
+        'biayaperkara'      => 'BiayaPerkara',
+        'keuanganperkara'   => 'KeuanganPerkara',
+        'informasipublik'   => 'InformasiPublik',
+        'pengaduan'         => 'Pengaduan',
+        'tahunan'           => 'Tahunan',
+        'lkjip'             => 'Lkjip',
+        'asetinventaris'    => 'AsetInventaris',
+        'lhkpn'             => 'Lhkpn',
+        'lhkasn'            => 'Lhkasn',
     ];
-    foreach ($detailLinkModules as $prefix => $ctrl) {
+    foreach ($unifiedReportModules as $prefix => $ctrl) {
         $routes->get($prefix, "{$ctrl}::index");
         $routes->get("{$prefix}/show", "{$ctrl}::show");
         $routes->post("{$prefix}/show", "{$ctrl}::show");
@@ -127,25 +112,6 @@ $routes->group('', ['filter' => ['auth', 'role:admin']], static function (RouteC
         $routes->post("{$prefix}/tambah", "{$ctrl}::tambah");
         $routes->post("{$prefix}/ubah", "{$ctrl}::ubah");
         $routes->post("{$prefix}/hapus/(:num)", "{$ctrl}::hapus/$1");
-    }
-
-    // Parent + Excel Detail Reports (Realisasi Anggaran & Realisasi PNBP)
-    $excelDetailModules = [
-        'realisasianggaran' => 'RealisasiAnggaran',
-        'realisasipnbp'     => 'RealisasiPnbp',
-    ];
-    foreach ($excelDetailModules as $prefix => $ctrl) {
-        $routes->get($prefix, "{$ctrl}::index");
-        $routes->get("{$prefix}/show", "{$ctrl}::show");
-        $routes->post("{$prefix}/show", "{$ctrl}::show");
-        $routes->post("{$prefix}/store", "{$ctrl}::store");
-        $routes->get("{$prefix}/edit", "{$ctrl}::edit");
-        $routes->post("{$prefix}/edit", "{$ctrl}::edit");
-        $routes->post("{$prefix}/update", "{$ctrl}::update");
-        $routes->post("{$prefix}/destroy", "{$ctrl}::destroy");
-        $routes->get("{$prefix}/detail/(:num)", "{$ctrl}::detail/$1");
-        $routes->post("{$prefix}/importExcel", "{$ctrl}::importExcel");
-        $routes->post("{$prefix}/delete/(:num)", "{$ctrl}::delete/$1");
     }
 });
 
@@ -194,7 +160,7 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
     // Discovery Catalog
     $routes->get('reports', 'ReportsController::catalog');
 
-    // All 16 RESTful Transparency Report Resources (both /api/v1/{slug} and /api/v1/reports/{slug})
+    // All 16 RESTful Transparency Report Resources (Unified Year -> Document Links)
     $slugs = [
         'dipa', 'rkakl', 'neraca', 'calk', 'realisasi-anggaran', 'realisasi-pnbp', 'keuangan',
         'biaya-perkara', 'keuangan-perkara', 'informasi-publik', 'pengaduan',

@@ -2,22 +2,10 @@
 
 namespace App\Controllers;
 
-use App\Models\BaseDataTableModel;
-use App\Models\LkjipModel;
-
-class Lkjip extends BaseYearlyLinkController
+class Lkjip extends BaseUnifiedReportController
 {
-    private LkjipModel $model;
-
-    public function __construct()
+    protected function reportSlug(): string
     {
-        $this->model = new LkjipModel();
+        return 'lkjip';
     }
-
-    protected function reportModel(): BaseDataTableModel { return $this->model; }
-    protected function reportTable(): string { return 'lkjip'; }
-    protected function reportTitle(): string { return 'LKjIP (SAKIP)'; }
-    protected function reportParent(): string { return 'Kinerja & Kepatuhan'; }
-    protected function reportRoute(): string { return 'lkjip'; }
-    protected function reportDescription(): string { return 'Kelola tautan dokumen Laporan Kinerja Instansi Pemerintah (LKjIP).'; }
 }

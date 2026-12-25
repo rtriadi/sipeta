@@ -203,7 +203,7 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
     put:
       tags: [Reports]
-      summary: Perbarui seluruh field data laporan (khusus Admin)
+      summary: Perbarui periode tahun laporan (khusus Admin)
       operationId: replaceReportItem
       security:
         - BearerAuth: []
@@ -211,7 +211,15 @@ paths:
         required: true
         content:
           application/json:
-            schema: { type: object, additionalProperties: true }
+            schema:
+              type: object
+              required: [tahun]
+              properties:
+                tahun:
+                  type: integer
+                  minimum: 2000
+                  maximum: 2100
+                  example: 2026
       responses:
         "200":
           description: Data diperbarui
@@ -271,7 +279,7 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
     post:
       tags: [Reports]
-      summary: Tambah baris detail baru pada laporan induk (khusus Admin)
+      summary: Tambah dokumen baru (nama dan tautan Google Drive/URL) pada periode tahun (khusus Admin)
       operationId: createReportDetail
       security:
         - BearerAuth: []
@@ -279,7 +287,19 @@ paths:
         required: true
         content:
           application/json:
-            schema: { type: object, additionalProperties: true }
+            schema:
+              type: object
+              required: [nama, laporan]
+              properties:
+                nama:
+                  type: string
+                  maxLength: 255
+                  example: "DIPA 01 Tahun 2026"
+                laporan:
+                  type: string
+                  format: uri
+                  maxLength: 500
+                  example: "https://drive.google.com/file/d/example/view"
       responses:
         "201":
           description: Detail berhasil ditambahkan

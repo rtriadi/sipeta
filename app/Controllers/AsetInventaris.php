@@ -2,22 +2,10 @@
 
 namespace App\Controllers;
 
-use App\Models\AsetInventarisModel;
-use App\Models\BaseDataTableModel;
-
-class AsetInventaris extends BaseYearlyLinkController
+class AsetInventaris extends BaseUnifiedReportController
 {
-    private AsetInventarisModel $model;
-
-    public function __construct()
+    protected function reportSlug(): string
     {
-        $this->model = new AsetInventarisModel();
+        return 'aset-inventaris';
     }
-
-    protected function reportModel(): BaseDataTableModel { return $this->model; }
-    protected function reportTable(): string { return 'aset_inventaris'; }
-    protected function reportTitle(): string { return 'Daftar Aset & Inventaris'; }
-    protected function reportParent(): string { return 'Kinerja & Kepatuhan'; }
-    protected function reportRoute(): string { return 'asetinventaris'; }
-    protected function reportDescription(): string { return 'Kelola tautan dokumen daftar aset dan inventaris BMN per tahun.'; }
 }

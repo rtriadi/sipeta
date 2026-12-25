@@ -86,19 +86,33 @@ final class RestApiV1Test extends CIUnitTestCase
         $badDetail = $this->withHeaders(['Authorization' => 'Bearer ' . $adminToken])
             ->withBodyFormat('json')
             ->post("api/v1/dipa/{$parentId}/details", [
-                'dipa'    => '01',
+                'nama'    => 'DIPA 01 Tahun 2026',
                 'laporan' => 'javascript:alert(1)',
             ]);
         $badDetail->assertStatus(422);
 
-        // Add valid detail (201)
+        // Add valid unified document detail (201)
         $detail = $this->withHeaders(['Authorization' => 'Bearer ' . $adminToken])
             ->withBodyFormat('json')
             ->post("api/v1/dipa/{$parentId}/details", [
-                'dipa'    => '01',
+                'nama'    => 'DIPA 01 Tahun 2026',
                 'laporan' => 'https://drive.google.com/file/d/dipa01-2026/view',
             ]);
         $detail->assertStatus(201);
+
+        // Also verify former numeric endpoint (realisasi-anggaran) accepts unified Year -> Document Link
+        $raCreate = $this->withHeaders(['Authorization' => 'Bearer ' . $adminToken])
+            ->withBodyFormat('json')
+            ->post('api/v1/realisasi-anggaran', ['tahun' => 2026]);
+        $raCreate->assertStatus(201);
+        $raId = (int) json_decode((string) $raCreate->response()->getBody(), true)['data']['id'];
+        $this->withHeaders(['Authorization' => 'Bearer ' . $adminToken])
+            ->withBodyFormat('json')
+            ->post("api/v1/realisasi-anggaran/{$raId}/details", [
+                'nama'    => 'Realisasi Anggaran Triwulan I 2026',
+                'laporan' => 'https://drive.google.com/file/d/ra-q1-2026/view',
+            ])
+            ->assertStatus(201);
 
         // Public GET returns paginated collection with nested details & ETag
         $list = $this->get('api/v1/dipa?tahun=2026');
@@ -138,13 +152,18 @@ final class RestApiV1Test extends CIUnitTestCase
     public function testLegacyApiAdapterPreservesCompatAndEmitsDeprecationHeaders(): void
     {
         $now = date('Y-m-d H:i:s');
-        $this->db->table('dipa')->insert(['id' => 10, 'tahun' => 2025, 'created_at' => $now]);
-        $this->db->table('dipa_detail')->insert([
-            'id'         => 99,
-            'id_dipa'    => 10,
-            'dipa'       => '01',
-            'laporan'    => 'https://drive.google.com/file/d/dipa2025/view',
-            'created_at' => $now,
+        $this->db->table('laporan_tahun')->insert([
+            'id'            => 10,
+            'jenis_laporan' => 'dipa',
+            'tahun'         => 2025,
+            'created_at'    => $now,
+        ]);
+        $this->db->table('laporan_dokumen')->insert([
+            'id'               => 99,
+            'id_laporan_tahun' => 10,
+            'nama'             => 'DIPA 01 Tahun 2025',
+            'laporan'          => 'https://drive.google.com/file/d/dipa2025/view',
+            'created_at'       => $now,
         ]);
 
         // Valid legacy call emits Deprecation, Sunset, Link and preserves parent_id separately from detail id
@@ -157,6 +176,7 @@ final class RestApiV1Test extends CIUnitTestCase
         $this->assertCount(1, $rows);
         $this->assertSame(10, (int) $rows[0]['parent_id']);
         $this->assertSame(99, (int) $rows[0]['id']);
+        $this->assertSame('DIPA 01 Tahun 2025', $rows[0]['nama']);
 
         // Previously broken aliases in listApiIS now resolve cleanly
         $this->get('api?kode=permohonan_informasi&tahun=2025')->assertStatus(200);

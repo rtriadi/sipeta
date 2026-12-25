@@ -2,13 +2,11 @@
 
 namespace App\Services;
 
-use App\Models\RealisasiAnggaranModel;
-use App\Models\RealisasiPnbpModel;
 use Config\ReportCatalog;
 
 /**
  * Clean RESTful data access, DTO serialization, pagination, filtering, sorting,
- * and backward-compatible legacy flat export for all 16 SIPETA transparency datasets.
+ * and backward-compatible legacy flat export for all 16 unified SIPETA datasets.
  */
 class ReportApiService
 {
@@ -23,8 +21,6 @@ class ReportApiService
 
     /**
      * Fetch a paginated, filtered, sorted collection for /api/v1/{slug}.
-     * Uses explicit column selection and 2-query eager loading so parent rows with 0 details are never dropped
-     * and parent/detail `id` fields never collide.
      *
      * @param array<string, mixed> $params
      * @return array{data: list<array<string, mixed>>, meta: array<string, mixed>}
@@ -37,47 +33,46 @@ class ReportApiService
         }
 
         $page           = max(1, (int) ($params['page'] ?? 1));
-        $perPage        = (int) ($params['per_page'] ?? 25);
-        $perPage        = max(1, min(100, $perPage));
+        $perPage        = max(1, min(100, (int) ($params['per_page'] ?? 25)));
         $includeDetails = ($params['include'] ?? 'details') !== 'none';
 
-        $builder = $this->db->table($def['table'])->select(implode(', ', $def['fields']));
+        $builder = $this->db->table('laporan_tahun')
+            ->select('id, jenis_laporan, tahun, created_at, updated_at')
+            ->where('jenis_laporan', $slug);
 
         if (isset($params['tahun']) && trim((string) $params['tahun']) !== '') {
             $builder->where('tahun', (int) $params['tahun']);
         }
-        if (isset($params['bulan']) && trim((string) $params['bulan']) !== '' && in_array('bulan', $def['fields'], true)) {
-            $builder->where('bulan', trim((string) $params['bulan']));
-        }
-        if (isset($params['semester']) && trim((string) $params['semester']) !== '' && in_array('semester', $def['fields'], true)) {
-            $builder->where('semester', trim((string) $params['semester']));
-        }
-        if (isset($params['q']) && trim((string) $params['q']) !== '') {
-            $q           = trim((string) $params['q']);
-            $textColumns = array_values(array_intersect($def['fields'], ['nama', 'bulan', 'semester', 'satuan_kerja', 'ket']));
-            if ($textColumns !== []) {
-                $builder->groupStart();
-                foreach ($textColumns as $idx => $col) {
-                    if ($idx === 0) {
-                        $builder->like($col, $q);
-                    } else {
-                        $builder->orLike($col, $q);
-                    }
-                }
-                $builder->groupEnd();
+
+        $searchQ = isset($params['q']) ? trim((string) $params['q']) : '';
+        if ($searchQ !== '') {
+            // Match years whose year number or child document names contain q
+            $matchingYearIds = $this->db->table('laporan_dokumen AS d')
+                ->select('d.id_laporan_tahun')
+                ->join('laporan_tahun AS t', 't.id = d.id_laporan_tahun', 'inner')
+                ->where('t.jenis_laporan', $slug)
+                ->like('d.nama', $searchQ)
+                ->get()
+                ->getResultArray();
+
+            $ids = array_values(array_unique(array_map(static fn (array $r): int => (int) $r['id_laporan_tahun'], $matchingYearIds)));
+            $builder->groupStart();
+            $builder->like('tahun', $searchQ);
+            if ($ids !== []) {
+                $builder->orWhereIn('id', $ids);
             }
+            $builder->groupEnd();
         }
 
         $total = (int) $builder->countAllResults(false);
-
         $this->applySorting($builder, (string) ($params['sort'] ?? '-tahun,-id'), $def['sortable']);
 
         $offset = ($page - 1) * $perPage;
         $rows   = $builder->limit($perPage, $offset)->get()->getResultArray();
-        $rows   = array_map(fn (array $r): array => $this->normalizeParentRow($def, $r), $rows);
+        $rows   = array_map(fn (array $r): array => $this->normalizeParentRow($r), $rows);
 
-        if ($includeDetails && $def['detail_table'] !== null && $rows !== []) {
-            $rows = $this->attachDetails($def, $rows, $params);
+        if ($includeDetails && $rows !== []) {
+            $rows = $this->attachDetails($rows, $searchQ);
         }
 
         return [
@@ -92,19 +87,19 @@ class ReportApiService
     }
 
     /**
-     * Fetch a single resource item by ID with eager-loaded details.
+     * Fetch a single resource item by ID strictly scoped to its report slug.
      *
      * @return array<string, mixed>|null
      */
     public function getResourceById(string $slug, int $id, bool $includeDetails = true): ?array
     {
-        $def = $this->catalog->findBySlug($slug);
-        if ($def === null) {
+        if ($this->catalog->findBySlug($slug) === null) {
             return null;
         }
 
-        $row = $this->db->table($def['table'])
-            ->select(implode(', ', $def['fields']))
+        $row = $this->db->table('laporan_tahun')
+            ->select('id, jenis_laporan, tahun, created_at, updated_at')
+            ->where('jenis_laporan', $slug)
             ->where('id', $id)
             ->get()
             ->getRowArray();
@@ -113,9 +108,9 @@ class ReportApiService
             return null;
         }
 
-        $item = $this->normalizeParentRow($def, $row);
-        if ($includeDetails && $def['detail_table'] !== null) {
-            $attached = $this->attachDetails($def, [$item], []);
+        $item = $this->normalizeParentRow($row);
+        if ($includeDetails) {
+            $attached = $this->attachDetails([$item], '');
             $item     = $attached[0];
         }
 
@@ -124,7 +119,6 @@ class ReportApiService
 
     /**
      * Backward-compatible flat export for GET /api?kode=...&tahun=...
-     * Fixes parent/detail column collisions by aliasing detail columns cleanly and capping rows safely.
      *
      * @return list<array<string, mixed>>|null
      */
@@ -136,37 +130,26 @@ class ReportApiService
         }
 
         $maxRows = max(1, min(1000, $maxRows));
-
-        if ($def['detail_table'] === null) {
-            $builder = $this->db->table($def['table'])->select(implode(', ', $def['fields']));
-            if ($tahun !== null && trim($tahun) !== '') {
-                $builder->where('tahun', (int) $tahun);
-            }
-
-            return $builder->orderBy('tahun', 'DESC')->orderBy('id', 'ASC')->limit($maxRows)->get()->getResultArray();
-        }
-
-        $fk           = $def['detail_fk'];
-        $parentSelect = array_map(
-            static fn (string $c): string => match ($c) {
-                'id'         => "p.id AS parent_id",
-                'created_at' => "p.created_at AS parent_created_at",
-                'updated_at' => "p.updated_at AS parent_updated_at",
-                default      => "p.{$c}",
-            },
-            $def['fields']
-        );
-        $detailSelect = array_map(static fn (string $c): string => "d.{$c}", $def['detail_fields']);
-
-        $builder = $this->db->table($def['table'] . ' AS p')
-            ->select(implode(', ', array_merge($parentSelect, $detailSelect)))
-            ->join($def['detail_table'] . ' AS d', "d.{$fk} = p.id", 'inner');
+        $builder = $this->db->table('laporan_tahun AS p')
+            ->select('p.id AS parent_id, p.jenis_laporan, p.tahun, d.id, d.id_laporan_tahun, d.nama, d.laporan, d.created_at, d.updated_at')
+            ->join('laporan_dokumen AS d', 'd.id_laporan_tahun = p.id', 'inner')
+            ->where('p.jenis_laporan', $def['slug']);
 
         if ($tahun !== null && trim($tahun) !== '') {
             $builder->where('p.tahun', (int) $tahun);
         }
 
-        return $builder->orderBy('p.tahun', 'DESC')->orderBy('d.id', 'ASC')->limit($maxRows)->get()->getResultArray();
+        $rows = $builder->orderBy('p.tahun', 'DESC')->orderBy('d.id', 'ASC')->limit($maxRows)->get()->getResultArray();
+        foreach ($rows as &$r) {
+            $r['parent_id']        = (int) $r['parent_id'];
+            $r['tahun']            = (int) $r['tahun'];
+            $r['id']               = (int) $r['id'];
+            $r['id_laporan_tahun'] = (int) $r['id_laporan_tahun'];
+            $r['laporan']          = safe_external_url((string) $r['laporan']);
+        }
+        unset($r);
+
+        return $rows;
     }
 
     /**
@@ -192,75 +175,48 @@ class ReportApiService
         }
 
         if (! $applied) {
-            $builder->orderBy('id', 'DESC');
+            $builder->orderBy('tahun', 'DESC')->orderBy('id', 'DESC');
         }
     }
 
     /**
-     * @param array<string, mixed> $def
      * @param array<string, mixed> $row
      * @return array<string, mixed>
      */
-    private function normalizeParentRow(array $def, array $row): array
+    private function normalizeParentRow(array $row): array
     {
-        $row['id'] = (int) $row['id'];
-        if (isset($row['tahun'])) {
-            $row['tahun'] = (int) $row['tahun'];
-        }
-        if (isset($row['jumlah_pengaduan'])) {
-            $row['jumlah_pengaduan']     = (int) $row['jumlah_pengaduan'];
-            $row['jumlah_tindak_lanjut'] = (int) $row['jumlah_tindak_lanjut'];
-            $row['hakim']                = (int) $row['hakim'];
-            $row['non_hakim']            = (int) $row['non_hakim'];
-        }
-        if (isset($row['laporan'])) {
-            $row['laporan'] = safe_external_url((string) $row['laporan']);
-        }
+        $row['id']    = (int) $row['id'];
+        $row['tahun'] = (int) $row['tahun'];
 
         return $row;
     }
 
     /**
-     * @param array<string, mixed> $def
      * @param list<array<string, mixed>> $parents
-     * @param array<string, mixed> $params
      * @return list<array<string, mixed>>
      */
-    private function attachDetails(array $def, array $parents, array $params): array
+    private function attachDetails(array $parents, string $searchQ): array
     {
-        $fk  = (string) $def['detail_fk'];
-        $ids = array_map(static fn (array $p): int => (int) $p['id'], $parents);
+        $ids     = array_map(static fn (array $p): int => (int) $p['id'], $parents);
+        $builder = $this->db->table('laporan_dokumen')
+            ->select('id, id_laporan_tahun, nama, laporan, created_at, updated_at')
+            ->whereIn('id_laporan_tahun', $ids);
 
-        $builder = $this->db->table((string) $def['detail_table'])
-            ->select(implode(', ', $def['detail_fields']))
-            ->whereIn($fk, $ids);
-
-        if (isset($params['dipa']) && trim((string) $params['dipa']) !== '' && in_array('dipa', $def['detail_fields'], true)) {
-            $builder->where('dipa', trim((string) $params['dipa']));
-        }
-        if (isset($params['bulan']) && trim((string) $params['bulan']) !== '' && in_array('bulan', $def['detail_fields'], true)) {
-            $builder->where('bulan', trim((string) $params['bulan']));
+        if ($searchQ !== '' && ! ctype_digit($searchQ)) {
+            $builder->like('nama', $searchQ);
         }
 
         $detailRows = $builder->orderBy('id', 'ASC')->get()->getResultArray();
         $grouped    = [];
         foreach ($detailRows as $d) {
-            $d['id'] = (int) $d['id'];
-            $d[$fk]  = (int) $d[$fk];
-            if (isset($d['laporan'])) {
-                $d['laporan'] = safe_external_url((string) $d['laporan']);
-            }
-            $grouped[$d[$fk]][] = $d;
+            $d['id']               = (int) $d['id'];
+            $d['id_laporan_tahun'] = (int) $d['id_laporan_tahun'];
+            $d['laporan']          = safe_external_url((string) $d['laporan']);
+            $grouped[$d['id_laporan_tahun']][] = $d;
         }
 
         foreach ($parents as &$parent) {
-            $children          = $grouped[(int) $parent['id']] ?? [];
-            $parent['details'] = $children;
-            if ($def['slug'] === 'realisasi-anggaran') {
-                $parent['summary'] = RealisasiAnggaranModel::computeSummary($children);
-            } elseif ($def['slug'] === 'realisasi-pnbp') {
-                $parent['summary'] = RealisasiPnbpModel::computeSummary($children);
-            }
+            $parent['details'] = $grouped[(int) $parent['id']] ?? [];
         }
         unset($parent);
 

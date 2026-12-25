@@ -245,8 +245,8 @@
     if (detailUrlBase) {
       const a = document.createElement('a');
       a.href = `${detailUrlBase}/${row.id}`;
-      a.className = 'btn btn-sm btn-info';
-      a.innerHTML = '<i class="bi bi-folder2-open" aria-hidden="true"></i> Detail';
+      a.className = 'btn btn-sm btn-primary';
+      a.innerHTML = '<i class="bi bi-folder2-open" aria-hidden="true"></i> Kelola Dokumen';
       wrap.appendChild(a);
     }
 
@@ -313,9 +313,15 @@
         const t2 = document.createElement('td'); t2.textContent = String(row.nama ?? '');
         tr.append(t1, t2, createLinkCell(row.laporan, `Buka dokumen ${row.tahun ?? ''}`), createActionCell(row));
       } else if (mode === 'yearly_parent') {
-        const t1 = document.createElement('td'); t1.className = 'fw-semibold'; t1.textContent = String(row.tahun ?? '');
-        const t2 = document.createElement('td'); t2.textContent = String(row.updated_at || row.created_at || '-');
-        tr.append(t1, t2, createActionCell(row));
+        const t1 = document.createElement('td'); t1.className = 'fw-bold tabular-nums'; t1.textContent = String(row.tahun ?? '');
+        const tCount = document.createElement('td');
+        const cnt = Number(row.doc_count ?? 0);
+        const badge = document.createElement('span');
+        badge.className = cnt > 0 ? 'badge badge-sipeta-ok tabular-nums' : 'badge badge-sipeta-warn tabular-nums';
+        badge.textContent = cnt > 0 ? `${cnt} dokumen` : 'Belum ada dokumen';
+        tCount.appendChild(badge);
+        const t2 = document.createElement('td'); t2.className = 'small text-secondary-readable'; t2.textContent = String(row.updated_at || row.created_at || '-');
+        tr.append(t1, tCount, t2, createActionCell(row));
       } else if (mode === 'keuangan') {
         const t1 = document.createElement('td'); t1.textContent = String(row.semester ?? '');
         const t2 = document.createElement('td'); t2.className = 'fw-semibold'; t2.textContent = String(row.tahun ?? '');
