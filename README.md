@@ -263,8 +263,16 @@ Panduan ini dirancang khusus untuk shared hosting cPanel yang **tidak menyediaka
 2. Kompres isi proyek menjadi `sipeta-release.zip` (**jangan sertakan** `.env`, `.git/`, `tests/`, `database/dumps/`, `writable/*.sqlite`).
 3. Unggah `sipeta-release.zip` lewat **cPanel > File Manager > Upload**, klik kanan -> **Extract**, lalu hapus file ZIP tersebut setelah selesai.
 
-### Tahap 5: Menjalankan Migrasi Database di cPanel Tanpa Terminal (Pakai Cron Jobs)
-Migrasi ini **wajib dijalankan sekali** saat pertama kali deploy (atau setiap ada file baru di `app/Database/Migrations/`). Migrasi `003` akan membuat tabel `laporan_tahun` & `laporan_dokumen` sekaligus memigrasikan seluruh tautan lama secara aman tanpa menghapus tabel lama.
+### Tahap 5: Upgrade Database di cPanel Tanpa Terminal (Via phpMyAdmin atau Cron Jobs)
+Upgrade ini **wajib dijalankan sekali** saat memperbarui SIPETA versi lama ke versi baru. Seluruh tabel lama tidak dihapus dan seluruh tautan dokumen arsip lama otomatis disalin ke `laporan_tahun` dan `laporan_dokumen`.
+
+**Cara 5A (Paling Mudah - Langsung via phpMyAdmin):**
+1. Buka **cPanel > phpMyAdmin**, klik database produksi Anda (misalnya `pagoron1_sipeta`).
+2. **WAJIB backup dulu**: klik tab **Export > Quick > SQL > Go**, simpan file `.sql` di komputer Anda.
+3. Klik tab **Import**, pilih file `database/sql/upgrade_v2_phpmyadmin.sql`, lalu klik **Import / Go**.
+4. Selesai: tabel `api_tokens`, `api_keys`, `laporan_tahun`, `laporan_dokumen`, dan `migrations` langsung terbuat dan seluruh arsip tautan lama otomatis termigrasi.
+
+**Cara 5B (Alternatif - via cPanel Cron Jobs):**
 1. Buka **cPanel > Cron Jobs**.
 2. Pada bagian **Add New Cron Job**, atur jadwal sekali jalan (misalnya 2 menit dari waktu server saat ini) dan masukkan perintah:
    ```bash

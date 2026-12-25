@@ -102,3 +102,4 @@ $dbName     = (string) ($summary['database'] ?? 'sipeta');
     </div>
 </div>
 <?= $this->endSection() ?>
+

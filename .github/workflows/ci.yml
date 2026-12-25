@@ -45,3 +45,4 @@ jobs:
 
       - name: Run PHPUnit 11 test suite
         run: php vendor/phpunit/phpunit/phpunit --testdox --no-coverage
+

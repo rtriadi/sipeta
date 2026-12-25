@@ -13,6 +13,7 @@ Vagrantfile
 *.sql
 *.sql.gz
 *.sql.zip
+!database/sql/upgrade_v2_phpmyadmin.sql
 database/dumps/*
 !database/dumps/.gitkeep
 writable/*.sqlite

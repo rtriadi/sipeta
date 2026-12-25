@@ -86,3 +86,4 @@ jobs:
             php spark migrate --all
             php spark cache:clear
           EOF
+

@@ -249,3 +249,4 @@ class DatabaseBackupService
         return "'" . $escaped . "'";
     }
 }
+
