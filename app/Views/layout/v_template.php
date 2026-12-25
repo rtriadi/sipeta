@@ -43,9 +43,9 @@ $pageHeading  = (string) ($child ?? $title ?? 'Panel SIPETA');
             <aside class="sipeta-sidebar" aria-label="Menu panel administrasi">
                 <div class="sipeta-sidebar-header">
                     <a class="sipeta-brand" href="<?= esc(base_url('monitoring'), 'attr') ?>">
-                        <img src="<?= esc(base_url('assets/img/logo.png'), 'attr') ?>" alt="Logo Pengadilan Agama Gorontalo" width="32" height="39">
+                        <img src="<?= esc(base_url('assets/img/logo.png'), 'attr') ?>" alt="Logo Pengadilan Agama Gorontalo" width="28" height="34">
                         <span class="sipeta-brand-text">
-                            <span class="sipeta-brand-title">SIPETA</span>
+                            <span class="sipeta-brand-title" style="font-size: 1.08rem;">SIPETA</span>
                             <span class="sipeta-brand-sub">PA Gorontalo</span>
                         </span>
                     </a>

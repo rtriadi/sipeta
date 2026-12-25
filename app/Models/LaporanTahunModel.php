@@ -79,7 +79,7 @@ class LaporanTahunModel extends Model
     /**
      * Paginated, searchable parent-year list with eager document count per year.
      *
-     * @return array{draw: int, recordsTotal: int, recordsFiltered: int, data: list<array<string, mixed>>}
+     * @return array{draw: int, recordsTotal: int, recordsFiltered: int, rows: list<array<string, mixed>>}
      */
     public function fetchTablePageForSlug(IncomingRequest $request, string $slug): array
     {
@@ -131,7 +131,7 @@ class LaporanTahunModel extends Model
             'draw'            => $draw,
             'recordsTotal'    => $total,
             'recordsFiltered' => $filtered,
-            'data'            => $rows,
+            'rows'            => $rows,
         ];
     }
 }

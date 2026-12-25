@@ -2,7 +2,7 @@
 
 <?= $this->section('content') ?>
 <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4" data-reveal>
-    <div>
+    <div class="flex-grow-1" style="min-width: 260px; max-width: 720px;">
         <nav aria-label="Breadcrumb">
             <ol class="breadcrumb small mb-1">
                 <li class="breadcrumb-item text-secondary-readable"><?= esc($parent) ?></li>
@@ -14,7 +14,7 @@
             <?= esc($description) ?> Buat periode tahun terlebih dahulu, lalu klik <strong>Kelola Dokumen</strong> untuk menambahkan nama dan tautan Google Drive.
         </p>
     </div>
-    <button type="button" id="crud-add-btn" class="btn btn-primary">
+    <button type="button" id="crud-add-btn" class="btn btn-primary flex-shrink-0">
         <i class="bi bi-plus-lg" aria-hidden="true"></i> Tambah Tahun
     </button>
 </div>

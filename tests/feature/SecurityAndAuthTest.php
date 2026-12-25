@@ -238,6 +238,16 @@ final class SecurityAndAuthTest extends CIUnitTestCase
         $createYear->assertStatus(201);
         $yearId = (int) json_decode((string) $createYear->response()->getBody(), true)['data']['id'];
 
+        // Verify AJAX table listing endpoint (/pengaduan/show) returns 200 JSON with doc_count
+        $showRes = $this->withSession($adminSession)
+            ->withHeaders(['X-Requested-With' => 'XMLHttpRequest', 'Accept' => 'application/json'])
+            ->get('pengaduan/show?draw=1&start=0&length=20');
+        $showRes->assertStatus(200);
+        $showJson = json_decode((string) $showRes->response()->getBody(), true);
+        $this->assertSame(1, (int) ($showJson['recordsTotal'] ?? 0));
+        $this->assertSame(2026, (int) ($showJson['data'][0]['tahun'] ?? 0));
+        $this->assertSame(0, (int) ($showJson['data'][0]['doc_count'] ?? -1));
+
         // Cross-slug isolation: cannot open pengaduan year inside /dipa/detail/{id}
         $crossAccess = $this->withSession($adminSession)->get("dipa/detail/{$yearId}");
         $crossAccess->assertRedirectTo(base_url('dipa'));
