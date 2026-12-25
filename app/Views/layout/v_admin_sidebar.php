@@ -52,6 +52,7 @@ if ($role === 'admin') {
             ['route' => 'pangkatgol', 'match' => ['pangkatgol'], 'icon' => 'bi-layers', 'title' => 'Pangkat & Golongan'],
             ['route' => 'rating', 'match' => ['rating'], 'icon' => 'bi-star-half', 'title' => 'Penilaian Masyarakat'],
             ['route' => 'apikeys', 'match' => ['apikeys'], 'icon' => 'bi-key', 'title' => 'API Keys Mitra'],
+            ['route' => 'backup', 'match' => ['backup'], 'icon' => 'bi-database-down', 'title' => 'Backup Database'],
         ],
     ];
 }

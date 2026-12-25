@@ -76,6 +76,10 @@ $routes->group('', ['filter' => ['auth', 'role:admin']], static function (RouteC
     $routes->post('apikeys/rotate/(:num)', 'ApiKeys::rotate/$1');
     $routes->post('apikeys/delete/(:num)', 'ApiKeys::delete/$1');
 
+    // Database Backup (Admin Only, POST-only CSRF-protected MySQL Dump Download)
+    $routes->get('backup', 'Backup::index');
+    $routes->post('backup/download', 'Backup::download');
+
     // Legacy aliases -> canonical routes
     $routes->get('permohonaninformasi', 'PermohonanInformasi::index');
     $routes->get('keuanganperkara', 'KeuanganPerkara::index');

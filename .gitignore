@@ -1,131 +1,107 @@
-#-------------------------
-# Operating Specific Junk Files
-#-------------------------
+# ==========================================================================
+# SIPETA Pengadilan Agama Gorontalo - .gitignore
+# ==========================================================================
 
-# OS X
+# Environment & Secrets (never commit credentials)
+.env
+.env.*
+!.env.example
+.vagrant
+Vagrantfile
+
+# Database Dumps, Local SQLite Previews & Backups
+*.sql
+*.sql.gz
+*.sql.zip
+database/dumps/*
+!database/dumps/.gitkeep
+writable/*.sqlite
+writable/*.sqlite3
+writable/*.db
+writable/backups/*
+!writable/backups/index.html
+
+# Legacy / Stray Artifacts & Logs
+source/
+error_log
+public/error_log
+php_errors.log
+*.log
+*.bak
+*.swp
+.htaces
+
+# Writable Runtime Directories
+writable/cache/*
+!writable/cache/index.html
+!writable/cache/.htaccess
+
+writable/logs/*
+!writable/logs/index.html
+!writable/logs/.htaccess
+
+writable/session/*
+!writable/session/index.html
+!writable/session/.htaccess
+
+writable/uploads/*
+!writable/uploads/index.html
+!writable/uploads/.htaccess
+
+writable/debugbar/*
+
+# Uploaded User Photos (keep default avatar and security .htaccess)
+public/uploads/foto/*
+!public/uploads/foto/default.png
+!public/uploads/foto/.htaccess
+
+# Dependencies & Build Outputs
+vendor/
+node_modules/
+build/
+dist/
+
+# Test & Coverage Artifacts
+tests/coverage*
+/results/
+/phpunit.xml
+/.phpunit.result.cache
+/.phpunit.*.cache
+phpunit
+
+# OS Junk Files
 .DS_Store
 .AppleDouble
 .LSOverride
-
-# OS X Thumbnails
 ._*
-
-# Windows image file caches
 Thumbs.db
 ehthumbs.db
 Desktop.ini
-
-# Recycle Bin used on file shares
 $RECYCLE.BIN/
-
-# Windows Installer files
 *.cab
 *.msi
 *.msm
 *.msp
-
-# Windows shortcuts
 *.lnk
-
-# Linux
 *~
-
-# KDE directory preferences
 .directory
-
-# Linux trash folder which might appear on any partition or disk
 .Trash-*
 
-# Environment & Secrets
-.env
-.env.local
-.env.*.local
-.vagrant
-Vagrantfile
-*.sql
-database/dumps/
-source/
-error_log
-public/error_log
-.htaces
-
-#-------------------------
-# Temporary Files
-#-------------------------
-writable/cache/*
-!writable/cache/index.html
-
-writable/logs/*
-!writable/logs/index.html
-
-writable/session/*
-!writable/session/index.html
-
-writable/uploads/*
-!writable/uploads/index.html
-
-writable/debugbar/*
-
-php_errors.log
-
-#-------------------------
-# User Guide Temp Files
-#-------------------------
-user_guide_src/build/*
-user_guide_src/cilexer/build/*
-user_guide_src/cilexer/dist/*
-user_guide_src/cilexer/pycilexer.egg-info/*
-
-#-------------------------
-# Test Files
-#-------------------------
-tests/coverage*
-
-# Don't save phpunit under version control.
-phpunit
-
-#-------------------------
-# Composer
-#-------------------------
-vendor/
-
-#-------------------------
-# IDE / Development Files
-#-------------------------
-
-# Modules Testing
-_modules/*
-
-# phpenv local config
-.php-version
-
-# Jetbrains editors (PHPStorm, etc)
+# IDE & Editor Settings
 .idea/
 *.iml
-
-# Netbeans
+.vscode/
 nbproject/
-build/
 nbbuild/
-dist/
 nbdist/
 nbactions.xml
 nb-configuration.xml
 .nb-gradle/
-
-# Sublime Text
 *.tmlanguage.cache
 *.tmPreferences.cache
 *.stTheme.cache
 *.sublime-workspace
 *.sublime-project
 .phpintel
-/api/
-
-# Visual Studio Code
-.vscode/
-
-/results/
-/phpunit*.xml
-/.phpunit.*.cache
-
+.php-version
+_modules/*

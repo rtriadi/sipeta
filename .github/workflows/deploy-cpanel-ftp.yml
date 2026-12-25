@@ -1,0 +1,80 @@
+name: Auto-Deploy Shared Hosting cPanel (FTPS - Tanpa Terminal)
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-cpanel
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verifikasi Test Sebelum Deploy
+    if: github.event_name == 'workflow_dispatch' || vars.ENABLE_CPANEL_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: intl, mbstring, mysqli, sqlite3, xml, zip, gd
+          coverage: none
+
+      - name: Install dev dependencies for test
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Run PHPUnit 11 suite
+        run: php vendor/phpunit/phpunit/phpunit --no-coverage
+
+  deploy-cpanel:
+    name: Build Production Vendor & Sync ke cPanel via FTPS
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' || vars.ENABLE_CPANEL_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: intl, mbstring, mysqli, xml, zip, gd
+          coverage: none
+
+      - name: Build production vendor (tanpa dev deps, tidak butuh terminal di cPanel)
+        run: composer install --no-dev --optimize-autoloader --classmap-authoritative --no-interaction --prefer-dist --no-progress
+
+      - name: Sync file aplikasi + vendor ke cPanel via FTPS
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.CPANEL_FTP_SERVER }}
+          username: ${{ secrets.CPANEL_FTP_USERNAME }}
+          password: ${{ secrets.CPANEL_FTP_PASSWORD }}
+          server-dir: ${{ secrets.CPANEL_FTP_SERVER_DIR }}
+          protocol: ${{ vars.CPANEL_FTP_PROTOCOL || 'ftps' }}
+          port: ${{ vars.CPANEL_FTP_PORT || '21' }}
+          exclude: |
+            **/.git*
+            **/.git*/**
+            .github/**
+            .env
+            .env.*
+            tests/**
+            phpunit.xml*
+            design-system/**
+            database/dumps/**
+            writable/cache/**
+            writable/logs/**
+            writable/session/**
+            writable/uploads/**
+            writable/debugbar/**
+            writable/backups/**
+            writable/*.sqlite*
+            public/uploads/foto/**
+            **/*.md

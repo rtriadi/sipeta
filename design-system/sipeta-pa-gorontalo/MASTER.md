@@ -43,3 +43,4 @@ Generated and synthesized via `ui-ux-pro-max`, `emil-design-eng`, and `antislop`
 - AJAX panel transitions: Shimmer skeleton placeholder + `220ms` reveal on swap
 - Progress indicators: `600ms` SVG radial ring & bar fill animation
 - All positional motion collapses cleanly under `@media (prefers-reduced-motion: reduce)`
+

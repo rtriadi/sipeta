@@ -1,0 +1,88 @@
+name: Auto-Deploy VPS (SSH + rsync + Auto Migrate)
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verifikasi Test Sebelum Deploy
+    if: github.event_name == 'workflow_dispatch' || vars.ENABLE_VPS_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: intl, mbstring, mysqli, sqlite3, xml, zip, gd
+          coverage: none
+
+      - name: Install dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Run PHPUnit 11 suite
+        run: php vendor/phpunit/phpunit/phpunit --no-coverage
+
+  deploy-vps:
+    name: Sync Aplikasi ke VPS & Jalankan Migrasi
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' || vars.ENABLE_VPS_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup PHP 8.3
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: intl, mbstring, mysqli, xml, zip, gd
+          coverage: none
+
+      - name: Build production vendor
+        run: composer install --no-dev --optimize-autoloader --classmap-authoritative --no-interaction --prefer-dist --no-progress
+
+      - name: Configure SSH key
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.VPS_SSH_KEY }}" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+          ssh-keyscan -p "${{ vars.VPS_PORT || '22' }}" -H "${{ secrets.VPS_HOST }}" >> ~/.ssh/known_hosts
+
+      - name: Rsync files to VPS (menjaga .env, writable, dan uploads)
+        run: |
+          rsync -az --delete \
+            --exclude='.git*' \
+            --exclude='.github/' \
+            --exclude='.env' \
+            --exclude='.env.*' \
+            --exclude='tests/' \
+            --exclude='database/dumps/' \
+            --exclude='writable/cache/*' \
+            --exclude='writable/logs/*' \
+            --exclude='writable/session/*' \
+            --exclude='writable/uploads/*' \
+            --exclude='writable/debugbar/*' \
+            --exclude='writable/backups/*' \
+            --exclude='writable/*.sqlite*' \
+            --exclude='public/uploads/foto/*' \
+            -e "ssh -i ~/.ssh/id_deploy -p ${{ vars.VPS_PORT || '22' }}" \
+            ./ "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}:${{ secrets.VPS_APP_DIR }}/"
+
+      - name: Run migrations & clear cache on VPS
+        run: |
+          ssh -i ~/.ssh/id_deploy -p "${{ vars.VPS_PORT || '22' }}" "${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}" << 'EOF'
+            set -e
+            cd "${{ secrets.VPS_APP_DIR }}"
+            mkdir -p writable/cache writable/logs writable/session writable/uploads writable/backups
+            php spark migrate --all
+            php spark cache:clear
+          EOF

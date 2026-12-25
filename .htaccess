@@ -6,8 +6,8 @@ ServerSignature Off
     RewriteEngine On
 
     # Block direct access to sensitive files and internal directories
-    RewriteRule ^(\.env|\.git|\.user\.ini|php\.ini|composer\.(json|lock)|phpunit\.xml\.dist|spark|builds|README\.md|license\.txt) - [F,L,NC]
-    RewriteRule ^(app|writable|vendor|tests|database|source)(/|$) - [F,L,NC]
+    RewriteRule ^(\.env|\.git|\.user\.ini|php\.ini|composer\.(json|lock)|phpunit\.xml\.dist|spark|builds|README\.md|DESIGN\.md|license\.txt) - [F,L,NC]
+    RewriteRule ^(app|writable|vendor|tests|database|source|design-system)(/|$) - [F,L,NC]
     RewriteRule \.(sql|log|bak|old|dist|env|ini|sh|yml|yaml)$ - [F,L,NC]
 
     # Forward all other requests to public/ if hosting points at project root
