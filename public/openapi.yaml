@@ -455,6 +455,96 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
+  /api/v1/api-keys:
+    get:
+      tags: [Administration]
+      summary: Daftar API Key mitra tanpa key_hash (khusus Admin)
+      operationId: listApiKeys
+      security:
+        - BearerAuth: []
+      responses:
+        "200":
+          description: Daftar API Key mitra
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [Administration]
+      summary: Terbitkan API Key mitra baru (plaintext dikembalikan sekali)
+      operationId: createApiKey
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 120, example: Portal PA Gorontalo }
+                rate_limit_per_min: { type: integer, minimum: 60, maximum: 10000, default: 300 }
+      responses:
+        "201":
+          description: API Key dibuat (berisi plain_key sekali tampil)
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+
+  /api/v1/api-keys/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: integer, minimum: 1 }
+    patch:
+      tags: [Administration]
+      summary: Perbarui nama, kuota, atau status aktif API Key mitra
+      operationId: updateApiKey
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, minLength: 2, maxLength: 120 }
+                rate_limit_per_min: { type: integer, minimum: 60, maximum: 10000 }
+                is_active: { type: boolean }
+      responses:
+        "200":
+          description: API Key diperbarui
+        "404": { $ref: "#/components/responses/NotFound" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
+    delete:
+      tags: [Administration]
+      summary: Hapus permanen API Key mitra
+      operationId: deleteApiKey
+      security:
+        - BearerAuth: []
+      responses:
+        "204":
+          description: API Key dihapus
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/api-keys/{id}/rotate:
+    post:
+      tags: [Administration]
+      summary: Putar ulang rahasia API Key mitra (mencabut kunci lama seketika)
+      operationId: rotateApiKey
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: API Key berhasil diputar ulang (berisi plain_key baru sekali tampil)
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /api:
     get:
       tags: [Legacy]

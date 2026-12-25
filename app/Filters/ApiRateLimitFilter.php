@@ -42,6 +42,14 @@ class ApiRateLimitFilter implements FilterInterface
             if ($row !== null) {
                 $limit = max(60, (int) ($row['rate_limit_per_min'] ?? 300));
                 $keyId = 'apikey_' . (int) $row['id'];
+
+                try {
+                    $db->table('api_keys')
+                        ->where('id', (int) $row['id'])
+                        ->update(['last_used_at' => date('Y-m-d H:i:s')]);
+                } catch (\Throwable) {
+                    // Non-critical telemetry update
+                }
             }
         }
 

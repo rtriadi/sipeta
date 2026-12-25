@@ -68,6 +68,14 @@ $routes->group('', ['filter' => ['auth', 'role:admin']], static function (RouteC
     $routes->post('rating/update', 'Rating::update');
     $routes->post('rating/delete/(:num)', 'Rating::delete/$1');
 
+    // Partner API Keys Management (Admin Only, POST-only mutations)
+    $routes->get('apikeys', 'ApiKeys::index');
+    $routes->post('apikeys/store', 'ApiKeys::store');
+    $routes->post('apikeys/update', 'ApiKeys::update');
+    $routes->post('apikeys/toggle/(:num)', 'ApiKeys::toggle/$1');
+    $routes->post('apikeys/rotate/(:num)', 'ApiKeys::rotate/$1');
+    $routes->post('apikeys/delete/(:num)', 'ApiKeys::delete/$1');
+
     // Flat AJAX-CRUD Reports (GET for reads, POST for mutations)
     $flatModules = [
         'asetinventaris' => 'AsetInventaris',
@@ -174,6 +182,14 @@ $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1'], static funct
     $routes->delete('users/(:num)', 'UsersController::delete/$1', ['filter' => 'api_auth:admin']);
     $routes->get('jabatan', 'UsersController::jabatan', ['filter' => 'api_auth:admin']);
     $routes->get('pangkat-gol', 'UsersController::pangkatGol', ['filter' => 'api_auth:admin']);
+
+    // Admin Partner API Keys CRUD
+    $routes->get('api-keys', 'ApiKeysController::index', ['filter' => 'api_auth:admin']);
+    $routes->post('api-keys', 'ApiKeysController::create', ['filter' => 'api_auth:admin']);
+    $routes->patch('api-keys/(:num)', 'ApiKeysController::update/$1', ['filter' => 'api_auth:admin']);
+    $routes->put('api-keys/(:num)', 'ApiKeysController::update/$1', ['filter' => 'api_auth:admin']);
+    $routes->post('api-keys/(:num)/rotate', 'ApiKeysController::rotate/$1', ['filter' => 'api_auth:admin']);
+    $routes->delete('api-keys/(:num)', 'ApiKeysController::delete/$1', ['filter' => 'api_auth:admin']);
 
     // Discovery Catalog
     $routes->get('reports', 'ReportsController::catalog');

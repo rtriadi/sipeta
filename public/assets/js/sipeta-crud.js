@@ -41,9 +41,10 @@
     host.prepend(wrapper);
   }
 
-  // Generic reusable delete confirmation modal for POST forms across all views
+  // Generic reusable confirmation modal for POST forms across all views (delete, key rotation, etc.)
   const confirmModalEl = document.getElementById('sipeta-confirm-modal');
   const confirmForm = document.getElementById('sipeta-confirm-form');
+  const confirmTitleEl = document.getElementById('sipeta-confirm-title');
   const confirmMsgEl = document.getElementById('sipeta-confirm-message');
   const confirmSubmitBtn = document.getElementById('sipeta-confirm-submit');
   let confirmCallback = null;
@@ -59,8 +60,15 @@
       if (confirmForm) {
         confirmForm.setAttribute('action', trigger.getAttribute('data-confirm-action') || '#');
       }
+      if (confirmTitleEl) {
+        confirmTitleEl.textContent = trigger.getAttribute('data-confirm-title') || 'Konfirmasi Penghapusan';
+      }
       if (confirmMsgEl) {
         confirmMsgEl.textContent = trigger.getAttribute('data-confirm-message') || 'Apakah Anda yakin ingin menghapus data ini?';
+      }
+      if (confirmSubmitBtn) {
+        confirmSubmitBtn.textContent = trigger.getAttribute('data-confirm-label') || 'Ya, Hapus Data';
+        confirmSubmitBtn.className = 'btn ' + (trigger.getAttribute('data-confirm-variant') || 'btn-danger');
       }
       confirmModal.show();
     });
@@ -79,10 +87,39 @@
 
     window.sipetaAskConfirm = (message, onConfirm) => {
       confirmCallback = onConfirm;
+      if (confirmTitleEl) confirmTitleEl.textContent = 'Konfirmasi Penghapusan';
       if (confirmMsgEl) confirmMsgEl.textContent = message;
+      if (confirmSubmitBtn) {
+        confirmSubmitBtn.textContent = 'Ya, Hapus Data';
+        confirmSubmitBtn.className = 'btn btn-danger';
+      }
       confirmModal.show();
     };
   }
+
+  // One-click clipboard copy buttons (e.g., new API key reveal)
+  document.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-copy-target]');
+    if (!btn) return;
+    const targetId = btn.getAttribute('data-copy-target');
+    const target = targetId ? document.getElementById(targetId) : null;
+    if (!target) return;
+
+    const value = 'value' in target ? target.value : (target.textContent || '');
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(value);
+      } else if ('select' in target) {
+        target.select();
+        document.execCommand('copy');
+      }
+      const prevHtml = btn.innerHTML;
+      btn.innerHTML = '<i class="bi bi-check-lg" aria-hidden="true"></i> Tersalin';
+      setTimeout(() => { btn.innerHTML = prevHtml; }, 2200);
+    } catch {
+      showToast('Gagal menyalin otomatis. Silakan salin manual dari kotak teks.', 'danger');
+    }
+  });
 
   // Generic Edit Modal Hydrator for detail/master tables (replaces O(N^2) per-row modals)
   document.addEventListener('click', (e) => {

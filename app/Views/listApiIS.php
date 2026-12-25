@@ -105,6 +105,8 @@
                 <tr><td><span class="badge badge-sipeta-info">POST</span></td><td><code>/api/v1/ratings</code></td><td>Publik (1 per IP)</td><td>Kirim penilaian kepuasan masyarakat</td></tr>
                 <tr><td><span class="badge badge-sipeta-ok">GET</span></td><td><code>/api/v1/monitoring/completeness?tahun=<?= esc(date('Y')) ?></code></td><td>Bearer (Admin / Monitor)</td><td>Status kelengkapan seluruh 16 modul laporan</td></tr>
                 <tr><td><span class="badge badge-sipeta-ok">GET</span></td><td><code>/api/v1/users</code></td><td>Bearer (Admin)</td><td>Daftar pengguna (tanpa kolom password)</td></tr>
+                <tr><td><span class="badge badge-sipeta-ok">GET</span> / <span class="badge badge-sipeta-info">POST</span></td><td><code>/api/v1/api-keys</code></td><td>Bearer (Admin)</td><td>Daftar dan buat API Key mitra (<code>X-API-Key</code>)</td></tr>
+                <tr><td><span class="badge badge-sipeta-info">POST</span></td><td><code>/api/v1/api-keys/{id}/rotate</code></td><td>Bearer (Admin)</td><td>Putar ulang API Key mitra (kunci lama langsung dicabut)</td></tr>
                 <tr><td><span class="badge badge-sipeta-ok">GET</span></td><td><code>/api/v1/openapi.yaml</code></td><td>Publik</td><td>Dokumen OpenAPI 3.1.0 mentah</td></tr>
             </tbody>
         </table>

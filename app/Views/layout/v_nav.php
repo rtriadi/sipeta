@@ -78,7 +78,7 @@ $isActive = static fn (array $segs): bool => in_array($seg1, $segs, true);
                     </li>
 
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle <?= $isActive(['pengguna', 'jabatan', 'pangkatgol', 'rating']) ? 'active' : '' ?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <a class="nav-link dropdown-toggle <?= $isActive(['pengguna', 'jabatan', 'pangkatgol', 'rating', 'apikeys']) ? 'active' : '' ?>" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                             Administrasi
                         </a>
                         <ul class="dropdown-menu">
@@ -87,6 +87,7 @@ $isActive = static fn (array $segs): bool => in_array($seg1, $segs, true);
                             <li><a class="dropdown-item <?= $isActive(['pangkatgol']) ? 'active' : '' ?>" href="<?= esc(base_url('pangkatgol'), 'attr') ?>">Pangkat &amp; Golongan</a></li>
                             <li><hr class="dropdown-divider"></li>
                             <li><a class="dropdown-item <?= $isActive(['rating']) ? 'active' : '' ?>" href="<?= esc(base_url('rating'), 'attr') ?>">Penilaian Masyarakat</a></li>
+                            <li><a class="dropdown-item <?= $isActive(['apikeys']) ? 'active' : '' ?>" href="<?= esc(base_url('apikeys'), 'attr') ?>">API Keys Mitra</a></li>
                         </ul>
                     </li>
                 <?php endif; ?>
